@@ -349,7 +349,7 @@ body.layout-laptop #dir-filter-btns > div::-webkit-scrollbar-thumb { background:
       <div>
         <div class="topbar-title">Gibsonville Swim Club</div>
         <div class="topbar-date" id="topbar-date"></div>
-        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.5</div>
+        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.7</div>
       </div>
     </div>
     <div class="topbar-right">
@@ -648,6 +648,7 @@ var DEFAULT_CONFIG={
   clubName:'Gibsonville Swim Club',
   seasonYear: new Date().getFullYear(),
   guestPrice:5,
+  graceDays:3,
   maxMemberships:250,
   maxPeople:0, // 0 = not configured (hides total member cap bar)
   
@@ -1526,35 +1527,9 @@ function miBack(){
 }
 
 // ── SEASON MIGRATION ──────────────────────────────────────────────────────
-// Runs once per device per season - clears adult/child counts so members
-// are prompted at first check-in. Tracks via localStorage flag.
-function runSeasonMigration(){
-  var flagKey='gsc_migration_2025_v3';
-  localStorage.removeItem('gsc_migration_2025_v1');
-  localStorage.removeItem('gsc_migration_2025_v2');
-  localStorage.removeItem('gsc_migration_2025_v3');
-  if(localStorage.getItem(flagKey)) return;
-  var count=0;
-  members.forEach(function(m){
-    // Clear rosterConfirmed so everyone is prompted this season
-    // Also clear secondary adult info and children so fresh data is collected
-    var changes={
-      rosterConfirmed:false,
-      adults:0,
-      children:0,
-      kids:[],
-      secFirst:'',
-      secLast:'',
-      secPhone:'',
-      secEmail:''
-    };
-    var updated=Object.assign({},m,changes);
-    saveMember(updated);
-    count++;
-  });
-  localStorage.setItem(flagKey,'done');
-  console.log('Season migration v3 complete -',count,'members cleared for first check-in prompts');
-}
+// Old version erased household data. Now non-destructive: just flags members
+// to confirm their info at next check-in.
+function runSeasonMigration(){ return flagAllForRosterConfirm(); }
 
 // ── AUTH SYSTEM ───────────────────────────────────────────────────────────────
 // Master admin credentials (SHA-256 hashed password)
@@ -3647,6 +3622,7 @@ function getVisitCount(mid){return visits.filter(function(v){return v.memberId==
 
 function canQuickCheckIn(m){
   if(m.status!=='paid') return false;
+  if(m.rosterConfirmed===false) return false; // needs season confirmation first
   if(!m.email||!m.phone||!m.street) return false;
   if(!m.first||!m.last) return false;
   return true;
@@ -3955,6 +3931,9 @@ function openMember(id,ciMode){
         ?'This membership is Frozen for the season (1/3 dues paid). Check-in is not permitted. Please see a board member.'
         :'This membership is not marked as Paid. Please see a board member.';
       html+='<div class="ci-blocked" style="display:flex;flex-direction:column;gap:8px;text-align:center"><div style="font-size:28px">'+(m.status==='frozen'?'&#x2744;':'&#x1F6AB;')+'</div><div style="font-size:16px;font-weight:700">'+(m.status==='frozen'?'Membership Frozen':'Check-In Blocked')+'</div><div style="font-size:13px;font-weight:400;opacity:.85">'+blockMsg+'</div></div>';
+    } else if(m.rosterConfirmed===false){
+      // First check-in of the season: confirm household info before check-in
+      html+=buildRosterConfirmForm(m);
     } else {
       var missing=[];
       if(!m.email)missing.push({key:'email',label:'Email',type:'email'});
@@ -4070,6 +4049,73 @@ function openMember(id,ciMode){
   if(_mmo){_mmo.style.display='';_mmo.classList.add('open');}
 
 }
+// ── SEASON ROSTER CONFIRMATION ───────────────────────────────────────────────
+// Shown at a member's first check-in after a season reset. Everything is
+// pre-filled with what's on file; nothing is erased.
+function rcEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function rcKidRow(name){
+  return '<div style="display:flex;gap:6px;align-items:center"><input class="fi rc-kid" value="'+rcEsc(name)+'" placeholder="Child first name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';
+}
+function rcAddKid(){
+  var list=document.getElementById('rc-kids'); if(!list) return;
+  list.insertAdjacentHTML('beforeend',rcKidRow(''));
+  var inputs=list.querySelectorAll('.rc-kid'); if(inputs.length) inputs[inputs.length-1].focus();
+}
+function buildRosterConfirmForm(m){
+  var tc=getTypeConfig(m.type);
+  var h='<div class="ci-panel" style="background:#fff">'
+    +'<div class="ci-title">&#x1F4CB; New Season &mdash; Confirm Household</div>'
+    +'<div style="background:var(--aml);border:1.5px solid var(--am);border-radius:var(--r-sm);padding:10px 12px;font-size:13px;color:var(--am);font-weight:600;line-height:1.4">First visit this season. Please review this info with the member and update anything that has changed.</div>'
+    +'<div class="sec-lbl">Contact</div>'
+    +'<div class="fg"><label class="fl">Email</label><input class="fi" id="rc-email" type="email" value="'+rcEsc(m.email)+'" placeholder="email@example.com"></div>'
+    +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="rc-phone" type="tel" value="'+rcEsc(m.phone)+'" placeholder="(336) 555-0000"></div>'
+    +'<div class="fg"><label class="fl">Street Address</label><input class="fi" id="rc-street" value="'+rcEsc(m.street)+'" placeholder="123 Main St"></div>'
+    +'<div class="frow"><div class="fg"><label class="fl">City</label><input class="fi" id="rc-city" value="'+rcEsc(m.city)+'" placeholder="Gibsonville"></div>'
+    +'<div class="fg" style="max-width:70px"><label class="fl">State</label><input class="fi" id="rc-state" value="'+rcEsc(m.state||'NC')+'" maxlength="2"></div>'
+    +'<div class="fg" style="max-width:100px"><label class="fl">Zip</label><input class="fi" id="rc-zip" type="tel" value="'+rcEsc(m.zip)+'" maxlength="5" placeholder="27249"></div></div>';
+  if(tc.maxAdults>1){
+    h+='<div class="sec-lbl">Second Adult'+(tc.requireSecond?' (required)':' (leave blank if none)')+'</div>'
+      +'<div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="rc-sec-first" value="'+rcEsc(m.secFirst)+'" placeholder="First"></div>'
+      +'<div class="fg"><label class="fl">Last Name</label><input class="fi" id="rc-sec-last" value="'+rcEsc(m.secLast)+'" placeholder="Last"></div></div>'
+      +'<div class="frow"><div class="fg"><label class="fl">Phone</label><input class="fi" id="rc-sec-phone" type="tel" value="'+rcEsc(m.secPhone)+'" placeholder="Optional"></div>'
+      +'<div class="fg"><label class="fl">Email</label><input class="fi" id="rc-sec-email" type="email" value="'+rcEsc(m.secEmail)+'" placeholder="Optional"></div></div>';
+  }
+  if(tc.allowChildren){
+    h+='<div class="sec-lbl">Children (remove anyone no longer on the membership)</div>'
+      +'<div id="rc-kids" style="display:flex;flex-direction:column;gap:6px">'+(m.kids||[]).map(rcKidRow).join('')+'</div>'
+      +'<button class="btn-s" onclick="rcAddKid()">&#xFF0B; Add Child</button>';
+  }
+  h+='<button class="ci-checkin-btn" onclick="rcSave(\''+m.id+'\')">&#x2713; Confirm &amp; Continue to Check-In</button></div>';
+  return h;
+}
+function rcSave(memberId){
+  var m=members.find(function(x){return x.id===memberId;}); if(!m) return;
+  var tc=getTypeConfig(m.type);
+  function val(id){var el=document.getElementById(id);return el?el.value.trim():'';}
+  var u={email:val('rc-email'),phone:formatPhone(val('rc-phone')),street:val('rc-street'),city:val('rc-city'),state:(val('rc-state')||'NC').toUpperCase(),zip:val('rc-zip')};
+  if(!u.email||!u.phone||!u.street||!u.city||!u.zip){showToast('Email, phone and full address are required','warn');return;}
+  if(tc.maxAdults>1){
+    u.secFirst=val('rc-sec-first');u.secLast=val('rc-sec-last');
+    u.secPhone=val('rc-sec-phone')?formatPhone(val('rc-sec-phone')):'';u.secEmail=val('rc-sec-email');
+    if((u.secFirst||u.secLast)&&!(u.secFirst&&u.secLast)){showToast('Enter the second adult\'s first and last name','warn');return;}
+    if(tc.requireSecond&&!u.secFirst){showToast('Second adult name is required for this membership','warn');return;}
+    u.adults=u.secFirst?2:1;
+  }
+  if(tc.allowChildren){
+    var kids=[];document.querySelectorAll('.rc-kid').forEach(function(i){var v=i.value.trim();if(v)kids.push(v);});
+    u.kids=kids;u.children=kids.length;
+  }
+  u.rosterConfirmed=true;
+  u.rosterConfirmedAt=Date.now();
+  u.activity=[{id:uid(),type:'note',text:'Household info confirmed for new season',by:getCurrentUser(),at:new Date().toISOString()}].concat(m.activity||[]);
+  var updated=Object.assign({},m,u);
+  var i=members.findIndex(function(x){return x.id===memberId;});
+  if(i>=0) members[i]=updated;
+  saveMember(updated);
+  showToast('Household confirmed','ok');
+  openMember(memberId,true);
+}
+
 function closeMM(){var _mmc=document.getElementById('mm-overlay');if(_mmc){_mmc.style.display='';_mmc.classList.remove('open');}}
 
 function saveMissingFields(id){var m=members.find(function(x){return x.id===id;});if(!m)return;var fields=['email','phone','street','city','zip','first','last'];var updated=Object.assign({},m),filled=0;fields.forEach(function(f){var el=document.getElementById('miss-'+f);if(el&&el.value.trim()){updated[f]=f==='phone'?formatPhone(el.value):el.value.trim();filled++;}});if(!filled){showToast('Enter at least one field','warn');return;}saveMember(updated);showToast('Record updated','ok');setTimeout(function(){openMember(id,true);},250);}
@@ -4305,7 +4351,7 @@ function closeEdit(){document.getElementById('ed-overlay').classList.remove('ope
 function commitEdit(){var _existingMember=editingId?members.find(function(x){return x.id===editingId;}):null;var first=document.getElementById('ef-first').value.trim();var last=document.getElementById('ef-last').value.trim();if(!first||!last){showToast('Name required','warn');return;}var type=document.getElementById('ef-type').value;var gtotal=parseInt(document.getElementById('ef-gtotal').value);if(isNaN(gtotal))gtotal=GUEST_PASSES[type];var secRow=document.getElementById('sec-name-row');var secOk=secRow&&secRow.style.display!=='none';var kids=(function(){var inputs=document.querySelectorAll('.kid-input'),arr=[];inputs.forEach(function(i){var v=i.value.trim();if(v)arr.push(v);});return arr;})();var _existingM=editingId?members.find(function(x){return x.id===editingId;}):null;
   var m={id:editingId||uid(),tasks:(_existingMember&&_existingMember.tasks)||[],activity:(_existingMember&&_existingMember.activity)||[],
     tasks:(_existingM&&_existingM.tasks)||[],
-    activity:(_existingM&&_existingM.activity)||[],first:first,last:last,type:type,status:document.getElementById('ef-status').value,email:document.getElementById('ef-email').value.trim(),phone:formatPhone(document.getElementById('ef-phone').value),street:document.getElementById('ef-street').value.trim(),city:document.getElementById('ef-city').value.trim(),state:document.getElementById('ef-state').value.trim(),zip:document.getElementById('ef-zip').value.trim(),adults:parseInt(document.getElementById('ef-adults').value)||1,kids:kids,children:kids.length,guestsUsed:parseInt(document.getElementById('ef-gused').value)||0,guestsTotal:gtotal,secFirst:secOk&&document.getElementById('ef-sec-first')?document.getElementById('ef-sec-first').value.trim():'',secLast:secOk&&document.getElementById('ef-sec-last')?document.getElementById('ef-sec-last').value.trim():'',secPhone:secOk&&document.getElementById('ef-sec-phone')?formatPhone(document.getElementById('ef-sec-phone').value):'',secEmail:secOk&&document.getElementById('ef-sec-email')?document.getElementById('ef-sec-email').value.trim():'',notes:document.getElementById('ef-notes').value.trim(),nannyEnabled:document.getElementById('ef-nanny-enabled').checked,nannyName:document.getElementById('ef-nanny-name')?document.getElementById('ef-nanny-name').value.trim():'',nannyPhone:document.getElementById('ef-nanny-phone')?formatPhone(document.getElementById('ef-nanny-phone').value):'',nannyStreet:document.getElementById('ef-nanny-street')?document.getElementById('ef-nanny-street').value.trim():'',nannyCity:document.getElementById('ef-nanny-city')?document.getElementById('ef-nanny-city').value.trim():'',nannyState:document.getElementById('ef-nanny-state')?document.getElementById('ef-nanny-state').value.trim():'',nannyZip:document.getElementById('ef-nanny-zip')?document.getElementById('ef-nanny-zip').value.trim():'',nannyDob:document.getElementById('ef-nanny-dob')?document.getElementById('ef-nanny-dob').value:''};saveMember(m);closeEdit();showToast(m.first+' '+m.last+' '+(editingId?'updated':'added'),'ok');}
+    activity:(_existingM&&_existingM.activity)||[],first:first,last:last,type:type,status:document.getElementById('ef-status').value,email:document.getElementById('ef-email').value.trim(),phone:formatPhone(document.getElementById('ef-phone').value),street:document.getElementById('ef-street').value.trim(),city:document.getElementById('ef-city').value.trim(),state:document.getElementById('ef-state').value.trim(),zip:document.getElementById('ef-zip').value.trim(),adults:parseInt(document.getElementById('ef-adults').value)||1,kids:kids,children:kids.length,guestsUsed:parseInt(document.getElementById('ef-gused').value)||0,guestsTotal:gtotal,secFirst:secOk&&document.getElementById('ef-sec-first')?document.getElementById('ef-sec-first').value.trim():'',secLast:secOk&&document.getElementById('ef-sec-last')?document.getElementById('ef-sec-last').value.trim():'',secPhone:secOk&&document.getElementById('ef-sec-phone')?formatPhone(document.getElementById('ef-sec-phone').value):'',secEmail:secOk&&document.getElementById('ef-sec-email')?document.getElementById('ef-sec-email').value.trim():'',notes:document.getElementById('ef-notes').value.trim(),nannyEnabled:document.getElementById('ef-nanny-enabled').checked,nannyName:document.getElementById('ef-nanny-name')?document.getElementById('ef-nanny-name').value.trim():'',nannyPhone:document.getElementById('ef-nanny-phone')?formatPhone(document.getElementById('ef-nanny-phone').value):'',nannyStreet:document.getElementById('ef-nanny-street')?document.getElementById('ef-nanny-street').value.trim():'',nannyCity:document.getElementById('ef-nanny-city')?document.getElementById('ef-nanny-city').value.trim():'',nannyState:document.getElementById('ef-nanny-state')?document.getElementById('ef-nanny-state').value.trim():'',nannyZip:document.getElementById('ef-nanny-zip')?document.getElementById('ef-nanny-zip').value.trim():'',nannyDob:document.getElementById('ef-nanny-dob')?document.getElementById('ef-nanny-dob').value:''};if(_existingMember){m=Object.assign({},_existingMember,m);if(_existingMember.status!=='unpaid'&&m.status==='unpaid')m.unpaidSince=Date.now();}saveMember(m);closeEdit();showToast(m.first+' '+m.last+' '+(editingId?'updated':'added'),'ok');}
 function cancelDelete(){var e=document.getElementById('delete-confirm-bar');if(e)e.remove();}
 function confirmDelete(id){
   if(!can('canAddDeleteMembers')){showToast('Permission denied','warn');return;}
@@ -4996,7 +5042,7 @@ function openSettings(){
     +'<div class="st-section">'
     +'<div class="st-sec-hdr">&#x1F3CA; Membership Types &amp; Passes</div>'
     +'<div class="fg"><label class="fl">Guest Pass Price ($)</label><input class="fi" id="cfg-price" type="number" min="0" step="0.50" value="'+CONFIG.guestPrice+'"></div>'
-    +'<div class="fg"><label class="fl">Unpaid Grace Days</label><input class="fi" id="cfg-grace" type="number" min="1" max="14" value="'+CONFIG.graceDays+'"></div>'
+    +'<div class="fg"><label class="fl">Unpaid Grace Days</label><input class="fi" id="cfg-grace" type="number" min="1" max="14" value="'+(CONFIG.graceDays||3)+'"></div>'
     +'<div class="fg"><label class="fl">Club Name</label><input class="fi" id="cfg-clubname" value="'+CONFIG.clubName+'"></div>'
     +'<div class="fg"><label class="fl">Notification Email</label><input class="fi" id="cfg-email" type="email" value="'+CONFIG.notifyEmail+'"></div>'
     +'<div class="st-sec-subhdr">Membership Types</div>'
@@ -5028,10 +5074,10 @@ function openSettings(){
     // ── SECTION: Season ────────────────────────────────────────────
     +'<div class="st-section">'
     +'<div class="st-sec-hdr">&#x1F504; Season</div>'
-    +'<p class="fnote">Reset guest pass counts for new season. Profiles and history preserved.</p>'
+    +'<p class="fnote">Resets guest passes, changes Paid and Frozen to Unpaid, makes check-in notes internal, turns off nanny add-ons, and prompts everyone to confirm household info at next check-in. Profiles and history preserved.</p>'
     +'<button class="btn-d" onclick="doSeasonReset()">Reset for New Season</button>'
     +'<div class="st-sec-subhdr">First Check-In Prompts</div>'
-    +'<p class="fnote">Force all members to confirm household info on next check-in.</p>'
+    +'<p class="fnote">Prompt all members to confirm household info on next check-in (already included in the season reset). Nothing is erased.</p>'
     +'<button class="btn-o" onclick="resetMigrationFlag()">Reset First Check-In Prompts</button>'
     +'</div>'
 
@@ -5086,7 +5132,7 @@ function saveAllConfig(){
   });
   var newCfg={
     clubName: document.getElementById('cfg-clubname').value.trim()||CONFIG.clubName,
-    seasonYear: parseInt(document.getElementById('cfg-season').value)||new Date().getFullYear(),
+    seasonYear: CONFIG.seasonYear||new Date().getFullYear(),
     guestPrice: parseFloat(document.getElementById('cfg-price').value)||CONFIG.guestPrice,
     graceDays: parseInt(document.getElementById('cfg-grace').value)||CONFIG.graceDays,
     notifyEmail: document.getElementById('cfg-email').value.trim()||CONFIG.notifyEmail,
@@ -5094,6 +5140,19 @@ function saveAllConfig(){
   };
   saveConfig(newCfg);
   closeSettings();
+}
+
+function saveConfig(newCfg){
+  CONFIG=Object.assign({},CONFIG,newCfg);
+  rebuildFromConfig();
+  try{localStorage.setItem('gsc_config',JSON.stringify(CONFIG));}catch(e){}
+  if(fbReady&&db){
+    db.collection('config').doc('settings').set(newCfg,{merge:true})
+      .then(function(){showToast('Config saved','ok');rebuildFilterBtns();renderAll();})
+      .catch(function(e){console.error(e);showToast('Failed to save config','err');});
+  } else {
+    showToast('Config saved (offline)','ok');rebuildFilterBtns();renderAll();
+  }
 }
 
 function addMemberType(){
@@ -5224,7 +5283,8 @@ function checkUnpaidResignation(){
   if(localStorage.getItem(flagKey)) return;
   var updated=false;
   members.forEach(function(m){
-    if(m.status==='unpaid'){
+    // Skip members who became unpaid via a season reset after this year's cutoff
+    if(m.status==='unpaid'&&!(m.unpaidSince&&m.unpaidSince>=cutoff.getTime())){
       var note={id:uid(),ts:Date.now(),text:'Auto-resigned '+now.getFullYear()+'/07/01 due to non-payment of renewal dues.',showAtCheckin:false};
       var history=(m.notes_history||[]).concat([note]);
       var upd=Object.assign({},m,{status:'resigned',notes_history:history});
@@ -5709,6 +5769,15 @@ function sciShowCheckin(){
       return;
     }
   }
+  // New season: household info must be confirmed with the attendant once
+  if(m.rosterConfirmed===false){
+    document.getElementById('sci-body').innerHTML='<div style="text-align:center;padding:20px">'
+      +'<div style="font-size:48px;margin-bottom:12px">&#x1F4CB;</div>'
+      +'<div style="font-size:18px;font-weight:800;color:var(--bld);margin-bottom:8px">Welcome Back!</div>'
+      +'<div style="font-size:14px;color:var(--mu);line-height:1.5">For your first visit this season, please check in with the attendant to confirm your household info. Self check-in will work again after that.</div>'
+      +'</div>';
+    return;
+  }
 
   var todayStr=new Date().toDateString();
   var mv=visits.filter(function(v){return v.memberId===m.id;});
@@ -5857,18 +5926,68 @@ function generateSciCode(memberId){
   }
 }
 
+// Flags every member to confirm household info at next check-in.
+// Non-destructive: only sets rosterConfirmed=false; all household data is kept.
+function flagAllForRosterConfirm(){
+  var count=0;
+  members=members.map(function(m){
+    var upd=Object.assign({},m,{rosterConfirmed:false});
+    if(fbReady&&window._saveMemberFB) window._saveMemberFB(upd);
+    count++;
+    return upd;
+  });
+  if(!fbReady) lSet('gsc_members',members);
+  return count;
+}
+
 function resetMigrationFlag(){
-  if(!confirm('This will prompt every member to confirm their household info on next check-in. Continue?')) return;
-  localStorage.removeItem('gsc_migration_2025_v1');
-  localStorage.removeItem('gsc_migration_2025_v2');
-  localStorage.removeItem('gsc_migration_2025_v3');
-  // Run migration immediately
-  runSeasonMigration();
-  showToast('First check-in prompts reset for all members','ok');
+  if(!confirm('Prompt every member to confirm their household info at their next check-in?\n\nNothing is erased. Their current info will be shown pre-filled for review.')) return;
+  var n=flagAllForRosterConfirm();
+  renderAll();
+  showToast(n+' members will confirm info at next check-in','ok');
   closeSettings();
 }
 
-function doSeasonReset(){if(!confirm('Reset all guest pass counts for the new season?'))return;members=members.map(function(m){return Object.assign({},m,{guestsUsed:0,guestsTotal:GUEST_PASSES[m.type]!==undefined?GUEST_PASSES[m.type]:m.guestsTotal});});lSet('gsc_members',members);renderAll();closeSettings();showToast('Season reset complete');}
+function doSeasonReset(){
+  var paidCount=members.filter(function(m){return m.status==='paid';}).length;
+  var frozenCount=members.filter(function(m){return m.status==='frozen';}).length;
+  if(!confirm('Reset for the new season?\n\n'
+    +'• Guest pass counts reset for all members\n'
+    +'• '+paidCount+' Paid and '+frozenCount+' Frozen membership'+(paidCount+frozenCount===1?'':'s')+' change to Unpaid\n'
+    +'• Notes shown at check-in become internal-only\n'
+    +'• Nanny add-ons turned off (info kept)\n'
+    +'• Everyone confirms household info at next check-in\n\n'
+    +'This cannot be undone.'))return;
+  var now=Date.now();
+  var byName=getCurrentUser();
+  var flipped=0;
+  members=members.map(function(m){
+    var changes={
+      guestsUsed:0,
+      guestsTotal:GUEST_PASSES[m.type]!==undefined?GUEST_PASSES[m.type]:m.guestsTotal,
+      rosterConfirmed:false, // triggers household confirmation at next check-in (nothing erased)
+      nannyEnabled:false     // nanny details kept; re-enable in Edit Member once re-approved
+    };
+    if(m.notes_history&&m.notes_history.length){
+      changes.notes_history=m.notes_history.map(function(n){return Object.assign({},n,{showAtCheckin:false});});
+    }
+    if(m.status==='paid'||m.status==='frozen'){
+      var label=m.status==='paid'?'Paid':'Frozen';
+      changes.status='unpaid';
+      changes.unpaidSince=now; // lets checkUnpaidResignation skip members reset after this year's July 1 cutoff
+      changes.activity=[{id:uid(),type:'status',text:'Status changed: '+label+' → Unpaid (season reset)',by:byName,at:new Date(now).toISOString()}].concat(m.activity||[]);
+      flipped++;
+    }
+    var upd=Object.assign({},m,changes);
+    // Persist each record (Firebase when connected, otherwise localStorage via saveMember)
+    if(fbReady&&window._saveMemberFB) window._saveMemberFB(upd);
+    return upd;
+  });
+  if(!fbReady) lSet('gsc_members',members);
+  renderAll();
+  closeSettings();
+  showToast('Season reset complete: '+flipped+' set to Unpaid','ok');
+}
 
 // ── BOOT ──────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function(){
