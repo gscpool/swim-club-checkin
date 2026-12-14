@@ -349,7 +349,7 @@ body.layout-laptop #dir-filter-btns > div::-webkit-scrollbar-thumb { background:
       <div>
         <div class="topbar-title">Gibsonville Swim Club</div>
         <div class="topbar-date" id="topbar-date"></div>
-        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.7</div>
+        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.6</div>
       </div>
     </div>
     <div class="topbar-right">
@@ -626,6 +626,22 @@ body.layout-laptop #dir-filter-btns > div::-webkit-scrollbar-thumb { background:
 
 
 var _APP_VERSION="v1.9.1";
+
+
+// Escape text before it is written into HTML.
+function esc(v){
+  return String(v==null?'':v)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+// JS string literal safe to place inside a double-quoted HTML attribute.
+function jsAttr(v){
+  return esc(JSON.stringify(v==null?'':String(v)).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'));
+}
+
 
 // ── SELF CHECK-IN MODE ────────────────────────────────────────────────────────
 var SELF_CI_MODE = window.location.search.indexOf('selfcheckin=true') >= 0;
@@ -965,17 +981,17 @@ function renderMissStep(){
 
   if(step.id==='contact'){
     html+='<div class="fg"><label class="fl">Email Address</label>'
-      +'<input class="fi" id="miss-email" type="email" value="'+(m.email||'')+'" placeholder="email@example.com"></div>'
+      +'<input class="fi" id="miss-email" type="email" value="'+esc(m.email||'')+'" placeholder="email@example.com"></div>'
       +'<div class="fg"><label class="fl">Phone Number</label>'
-      +'<input class="fi" id="miss-phone" type="tel" value="'+(m.phone||'')+'" placeholder="(336) 555-1234"></div>';
+      +'<input class="fi" id="miss-phone" type="tel" value="'+esc(m.phone||'')+'" placeholder="(336) 555-1234"></div>';
   } else if(step.id==='address'){
     html+='<div class="fg"><label class="fl">Street Address</label>'
-      +'<input class="fi" id="miss-street" value="'+(m.street||'')+'" placeholder="123 Main St"></div>'
+      +'<input class="fi" id="miss-street" value="'+esc(m.street||'')+'" placeholder="123 Main St"></div>'
       +'<div class="fg"><label class="fl">City</label>'
-      +'<input class="fi" id="miss-city" value="'+(m.city||'')+'" placeholder="Gibsonville"></div>'
+      +'<input class="fi" id="miss-city" value="'+esc(m.city||'')+'" placeholder="Gibsonville"></div>'
       +'<div class="frow">'
-      +'<div class="fg"><label class="fl">State</label><input class="fi" id="miss-state" value="'+(m.state||'NC')+'" placeholder="NC" style="text-transform:uppercase" maxlength="2"></div>'
-      +'<div class="fg"><label class="fl">Zip</label><input class="fi" id="miss-zip" type="tel" value="'+(m.zip||'')+'" placeholder="27249" maxlength="5"></div>'
+      +'<div class="fg"><label class="fl">State</label><input class="fi" id="miss-state" value="'+esc(m.state||'NC')+'" placeholder="NC" style="text-transform:uppercase" maxlength="2"></div>'
+      +'<div class="fg"><label class="fl">Zip</label><input class="fi" id="miss-zip" type="tel" value="'+esc(m.zip||'')+'" placeholder="27249" maxlength="5"></div>'
       +'</div>';
   } else if(step.id==='adults'){
     var sel=_missData.adults||m.adults||0;
@@ -985,19 +1001,19 @@ function renderMissStep(){
       +'</div>';
   } else if(step.id==='secadult'){
     html+='<div class="fg"><label class="fl">First Name</label>'
-      +'<input class="fi" id="miss-sec-first" value="'+(m.secFirst||'')+'" placeholder="First name"></div>'
+      +'<input class="fi" id="miss-sec-first" value="'+esc(m.secFirst||'')+'" placeholder="First name"></div>'
       +'<div class="fg"><label class="fl">Last Name</label>'
-      +'<input class="fi" id="miss-sec-last" value="'+(m.secLast||'')+'" placeholder="Last name"></div>'
+      +'<input class="fi" id="miss-sec-last" value="'+esc(m.secLast||'')+'" placeholder="Last name"></div>'
       +'<div class="fg"><label class="fl">Phone (optional)</label>'
-      +'<input class="fi" id="miss-sec-phone" type="tel" value="'+(m.secPhone||'')+'" placeholder="(336) 555-1234"></div>'
+      +'<input class="fi" id="miss-sec-phone" type="tel" value="'+esc(m.secPhone||'')+'" placeholder="(336) 555-1234"></div>'
       +'<div class="fg"><label class="fl">Email (optional)</label>'
-      +'<input class="fi" id="miss-sec-email" type="email" value="'+(m.secEmail||'')+'" placeholder="email@example.com"></div>';
+      +'<input class="fi" id="miss-sec-email" type="email" value="'+esc(m.secEmail||'')+'" placeholder="email@example.com"></div>';
   } else if(step.id==='children'){
     var kids=_missData.kids||(m.kids&&m.kids.length?m.kids.slice():[]);
     html+='<div id="miss-kids-list">';
     kids.forEach(function(k,i){
       html+='<div class="miss-child-row">'
-        +'<input class="fi" id="miss-kid-'+i+'" value="'+k+'" placeholder="Child first name" style="flex:1">'
+        +'<input class="fi" id="miss-kid-'+i+'" value="'+esc(k)+'" placeholder="Child first name" style="flex:1">'
         +'<button onclick="removeMissKid('+i+')" style="width:36px;height:44px;background:var(--rel);border:none;color:var(--re);border-radius:9px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button>'
         +'</div>';
     });
@@ -1114,16 +1130,7 @@ function closeMissModal(){
   _missId=null;_missStep=0;_missSteps=[];_missData={};
 }
 
-function getVisitCount(memberId){
-  return visits.filter(function(v){return v.memberId===memberId;}).length;
-}
 
-function canQuickCheckIn(m){
-  if(m.status!=='paid') return false;
-  if(hasCriticalMissing(m)) return false;
-  if(!m.rosterConfirmed) return false;
-  return true;
-}
 
 function quickCheckIn(memberId, event){
   if(event) event.stopPropagation();
@@ -1147,40 +1154,7 @@ function quickCheckIn(memberId, event){
   setTimeout(function(){ciLastAlpha='';ciFirstAlpha='';ciGuests=0;closeMM();switchTab('ci');renderCI();},1800);
 }
 
-function showSuccessFlash(membershipName, checkedNames){
-  var el=document.getElementById('ci-success-flash');
-  var nameEl=document.getElementById('flash-name');
-  var subEl=document.getElementById('flash-sub');
-  if(!el) return;
-  // Main line: the people who actually checked in
-  if(nameEl){
-    nameEl.textContent=checkedNames||membershipName;
-  }
-  // Sub line: membership label for context
-  if(subEl){
-    subEl.textContent=checkedNames ? membershipName+' membership' : '';
-  }
-  el.classList.add('show');
-  setTimeout(function(){el.classList.remove('show');},2200);
-}
 
-function playChime(){
-  try{
-    var ctx=new (window.AudioContext||window.webkitAudioContext)();
-    var freqs=[523,659,784];
-    freqs.forEach(function(f,i){
-      var o=ctx.createOscillator();
-      var g=ctx.createGain();
-      o.connect(g);g.connect(ctx.destination);
-      o.frequency.value=f;o.type='sine';
-      g.gain.setValueAtTime(0,ctx.currentTime+i*0.12);
-      g.gain.linearRampToValueAtTime(0.18,ctx.currentTime+i*0.12+0.04);
-      g.gain.linearRampToValueAtTime(0,ctx.currentTime+i*0.12+0.25);
-      o.start(ctx.currentTime+i*0.12);
-      o.stop(ctx.currentTime+i*0.12+0.3);
-    });
-  }catch(e){}
-}
 
 // ── MISSING MEMBER INFO MODAL ─────────────────────────────────────────────
 var miMemberId=null, miStep=0, miSteps=[], miData={};
@@ -1238,14 +1212,14 @@ function buildInlineMissingForm(m){
   var needsContact=!m.email||!m.phone||!m.street||!m.city||!m.state||!m.zip;
   if(needsContact){
     html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.5)">Contact Information</div>';
-    if(!m.email) html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Email</label><input class="fi" id="ilf-email" type="email" value="'+(m.email||'')+'" placeholder="email@example.com"></div>';
-    if(!m.phone) html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Phone</label><input class="fi" id="ilf-phone" type="tel" value="'+(m.phone||'')+'" placeholder="(336) 555-0100"></div>';
+    if(!m.email) html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Email</label><input class="fi" id="ilf-email" type="email" value="'+esc(m.email||'')+'" placeholder="email@example.com"></div>';
+    if(!m.phone) html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Phone</label><input class="fi" id="ilf-phone" type="tel" value="'+esc(m.phone||'')+'" placeholder="(336) 555-0100"></div>';
     if(!m.street||!m.city||!m.zip){
-      html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Street Address</label><input class="fi" id="ilf-street" value="'+(m.street||'')+'" placeholder="123 Main St"></div>';
+      html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Street Address</label><input class="fi" id="ilf-street" value="'+esc(m.street||'')+'" placeholder="123 Main St"></div>';
       html+='<div class="frow">';
-      html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">City</label><input class="fi" id="ilf-city" value="'+(m.city||'')+'" placeholder="Burlington"></div>';
-      html+='<div class="fg" style="max-width:70px"><label class="fl" style="color:rgba(255,255,255,.7)">State</label><input class="fi" id="ilf-state" value="'+(m.state||'NC')+'" maxlength="2"></div>';
-      html+='<div class="fg" style="max-width:90px"><label class="fl" style="color:rgba(255,255,255,.7)">Zip</label><input class="fi" id="ilf-zip" type="tel" value="'+(m.zip||'')+'" maxlength="5" placeholder="27249"></div>';
+      html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">City</label><input class="fi" id="ilf-city" value="'+esc(m.city||'')+'" placeholder="Burlington"></div>';
+      html+='<div class="fg" style="max-width:70px"><label class="fl" style="color:rgba(255,255,255,.7)">State</label><input class="fi" id="ilf-state" value="'+esc(m.state||'NC')+'" maxlength="2"></div>';
+      html+='<div class="fg" style="max-width:90px"><label class="fl" style="color:rgba(255,255,255,.7)">Zip</label><input class="fi" id="ilf-zip" type="tel" value="'+esc(m.zip||'')+'" maxlength="5" placeholder="27249"></div>';
       html+='</div>';
     }
   }
@@ -1259,13 +1233,13 @@ function buildInlineMissingForm(m){
     html+='</div>';
     html+='<div id="ilf-sec-fields" style="display:none;flex-direction:column;gap:8px">';
     html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.5)">Second Adult Name</div>';
-    html+='<div class="frow"><div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">First Name</label><input class="fi" id="ilf-sec-first" value="'+(m.secFirst||'')+'" placeholder="First"></div>';
-    html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Last Name</label><input class="fi" id="ilf-sec-last" value="'+(m.secLast||'')+'" placeholder="Last"></div></div>';
+    html+='<div class="frow"><div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">First Name</label><input class="fi" id="ilf-sec-first" value="'+esc(m.secFirst||'')+'" placeholder="First"></div>';
+    html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Last Name</label><input class="fi" id="ilf-sec-last" value="'+esc(m.secLast||'')+'" placeholder="Last"></div></div>';
     html+='</div>';
   } else if(tc.requireSecond&&!(m.secFirst&&m.secLast)){
     html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.5)">Second Adult (Required)</div>';
-    html+='<div class="frow"><div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">First Name</label><input class="fi" id="ilf-sec-first" value="'+(m.secFirst||'')+'" placeholder="First"></div>';
-    html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Last Name</label><input class="fi" id="ilf-sec-last" value="'+(m.secLast||'')+'" placeholder="Last"></div></div>';
+    html+='<div class="frow"><div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">First Name</label><input class="fi" id="ilf-sec-first" value="'+esc(m.secFirst||'')+'" placeholder="First"></div>';
+    html+='<div class="fg"><label class="fl" style="color:rgba(255,255,255,.7)">Last Name</label><input class="fi" id="ilf-sec-last" value="'+esc(m.secLast||'')+'" placeholder="Last"></div></div>';
   }
 
   // Children
@@ -1273,14 +1247,14 @@ function buildInlineMissingForm(m){
     html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.5)">Children</div>';
     html+='<div id="ilf-kids-list">';
     (m.kids||[]).forEach(function(k,i){
-      html+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input class="fi ilf-kid" value="'+k+'" placeholder="Child name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;flex-shrink:0">&#x2715;</button></div>';
+      html+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input class="fi ilf-kid" value="'+esc(k)+'" placeholder="Child name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;flex-shrink:0">&#x2715;</button></div>';
     });
     html+='</div>';
     html+='<button onclick="ilfAddKid()" style="width:100%;padding:10px;background:rgba(255,255,255,.1);border:1.5px dashed rgba(255,255,255,.3);border-radius:9px;color:rgba(255,255,255,.7);font-size:13px;font-weight:600;font-family:Inter,sans-serif;cursor:pointer">&#xFF0B; Add Child</button>';
   }
 
   // Save button
-  html+='<button onclick="ilfSave(\''+m.id+'\')" style="width:100%;padding:15px;background:var(--or);border:none;color:#fff;border-radius:11px;font-size:17px;font-weight:800;font-family:Inter,sans-serif;cursor:pointer;margin-top:4px">&#x2713; Save &amp; Continue to Check-In</button>';
+  html+='<button onclick="ilfSave('+jsAttr(m.id)+')" style="width:100%;padding:15px;background:var(--or);border:none;color:#fff;border-radius:11px;font-size:17px;font-weight:800;font-family:Inter,sans-serif;cursor:pointer;margin-top:4px">&#x2713; Save &amp; Continue to Check-In</button>';
   html+='</div>';
   return html;
 }
@@ -1382,13 +1356,13 @@ function renderMiStep(){
 
   if(step==='contact'){
     body.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--bld);margin-bottom:10px">Contact Information</div>'
-      +'<div class="frow"><div class="fg"><label class="fl">Email</label><input class="fi" id="mi-email" type="email" value="'+(m.email||'')+'" placeholder="email@example.com"></div></div>'
-      +'<div class="frow"><div class="fg"><label class="fl">Phone</label><input class="fi" id="mi-phone" type="tel" value="'+(m.phone||'')+'" placeholder="(336) 555-0100" oninput="this.value=formatPhone(this.value)"></div></div>'
-      +'<div class="fg" style="margin-top:6px"><label class="fl">Street Address</label><input class="fi" id="mi-street" value="'+(m.street||'')+'" placeholder="123 Main St"></div>'
+      +'<div class="frow"><div class="fg"><label class="fl">Email</label><input class="fi" id="mi-email" type="email" value="'+esc(m.email||'')+'" placeholder="email@example.com"></div></div>'
+      +'<div class="frow"><div class="fg"><label class="fl">Phone</label><input class="fi" id="mi-phone" type="tel" value="'+esc(m.phone||'')+'" placeholder="(336) 555-0100" oninput="this.value=formatPhone(this.value)"></div></div>'
+      +'<div class="fg" style="margin-top:6px"><label class="fl">Street Address</label><input class="fi" id="mi-street" value="'+esc(m.street||'')+'" placeholder="123 Main St"></div>'
       +'<div class="frow">'
-      +'<div class="fg"><label class="fl">City</label><input class="fi" id="mi-city" value="'+(m.city||'')+'" placeholder="Burlington"></div>'
-      +'<div class="fg" style="max-width:80px"><label class="fl">State</label><input class="fi" id="mi-state" value="'+(m.state||'NC')+'" maxlength="2"></div>'
-      +'<div class="fg" style="max-width:100px"><label class="fl">Zip</label><input class="fi" id="mi-zip" type="tel" value="'+(m.zip||'')+'" maxlength="5" placeholder="27249"></div>'
+      +'<div class="fg"><label class="fl">City</label><input class="fi" id="mi-city" value="'+esc(m.city||'')+'" placeholder="Burlington"></div>'
+      +'<div class="fg" style="max-width:80px"><label class="fl">State</label><input class="fi" id="mi-state" value="'+esc(m.state||'NC')+'" maxlength="2"></div>'
+      +'<div class="fg" style="max-width:100px"><label class="fl">Zip</label><input class="fi" id="mi-zip" type="tel" value="'+esc(m.zip||'')+'" maxlength="5" placeholder="27249"></div>'
       +'</div>';
   } else if(step==='adults'){
     var tc=getTypeConfig(m.type);
@@ -1400,15 +1374,15 @@ function renderMiStep(){
   } else if(step==='second-adult'){
     body.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--bld);margin-bottom:10px">Second Adult Information</div>'
       +'<div class="frow">'
-      +'<div class="fg"><label class="fl">First Name</label><input class="fi" id="mi-sec-first" value="'+(m.secFirst||'')+'" placeholder="First name"></div>'
-      +'<div class="fg"><label class="fl">Last Name</label><input class="fi" id="mi-sec-last" value="'+(m.secLast||'')+'" placeholder="Last name"></div>'
+      +'<div class="fg"><label class="fl">First Name</label><input class="fi" id="mi-sec-first" value="'+esc(m.secFirst||'')+'" placeholder="First name"></div>'
+      +'<div class="fg"><label class="fl">Last Name</label><input class="fi" id="mi-sec-last" value="'+esc(m.secLast||'')+'" placeholder="Last name"></div>'
       +'</div>'
-      +'<div class="fg"><label class="fl">Phone (optional)</label><input class="fi" id="mi-sec-phone" type="tel" value="'+(m.secPhone||'')+'" placeholder="(336) 555-0100" oninput="this.value=formatPhone(this.value)"></div>'
-      +'<div class="fg"><label class="fl">Email (optional)</label><input class="fi" id="mi-sec-email" type="email" value="'+(m.secEmail||'')+'" placeholder="email@example.com"></div>';
+      +'<div class="fg"><label class="fl">Phone (optional)</label><input class="fi" id="mi-sec-phone" type="tel" value="'+esc(m.secPhone||'')+'" placeholder="(336) 555-0100" oninput="this.value=formatPhone(this.value)"></div>'
+      +'<div class="fg"><label class="fl">Email (optional)</label><input class="fi" id="mi-sec-email" type="email" value="'+esc(m.secEmail||'')+'" placeholder="email@example.com"></div>';
   } else if(step==='children'){
     var existingKids=(m.kids||[]);
     var kidFields=existingKids.length?existingKids.map(function(k,i){
-      return'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input class="fi mi-kid-input" value="'+k+'" placeholder="Child first name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:700;flex-shrink:0">&#x2715;</button></div>';
+      return'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input class="fi mi-kid-input" value="'+esc(k)+'" placeholder="Child first name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:700;flex-shrink:0">&#x2715;</button></div>';
     }).join(''):'';
     body.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--bld);margin-bottom:4px">Children Names</div>'
       +'<p style="font-size:12px;color:var(--mu);margin:0 0 10px">Add each childs first name. Tap X to remove.</p>'
@@ -1765,13 +1739,6 @@ function sciInitWithData() {
   }
 }
 
-function sciShowSetup() {
-  var body = document.getElementById('sci-body');
-  body.innerHTML = '<div class="sci-title">First Time Setup</div>'
-    + '<div class="sci-sub2">Enter the 6-digit setup code provided by the attendant at the gate.</div>'
-    + '<div class="fg"><label class="fl">Setup Code</label><input class="fi" id="sci-setup-inp" type="tel" maxlength="6" placeholder="••••••" style="font-size:24px;text-align:center;letter-spacing:8px" oninput="this.value=this.value.replace(/\D/g,\'\')"></div>'
-    + '<button onclick="sciVerifySetupCode()" style="width:100%;padding:14px;background:var(--or);border:none;color:#fff;border-radius:11px;font-size:16px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Continue</button>';
-}
 
 function sciVerifySetupCode() {
   var inp = document.getElementById('sci-setup-inp');
@@ -1896,112 +1863,16 @@ async function sciVerifyPin(pin) {
   sciShowCheckin();
 }
 
-function sciShowCheckin() {
-  var m = members.find(function(x) { return x.id === sciMemberId; });
-  if (!m) { sciForgetDevice(); return; }
-  if (m.status !== 'paid') {
-    document.getElementById('sci-body').innerHTML = '<div class="sci-title" style="color:var(--re)">Check-In Unavailable</div>'
-      + '<div class="sci-sub2">Your membership is not currently active. Please see the attendant to resolve your account.</div>';
-    return;
-  }
-  // Check paid status
-  if (m.status !== 'paid') {
-    document.getElementById('sci-body').innerHTML = '<div class="sci-title" style="color:var(--re)">Check-In Blocked</div>'
-      + '<div class="sci-sub2">Your membership payment is overdue. Please see the attendant.</div>';
-    return;
-  }
-  // Build checklist
-  var adults = [];
-  if (m.first) adults.push({ name: m.first + ' ' + m.last, tag: 'primary' });
-  if (m.secFirst) adults.push({ name: (m.secFirst + ' ' + (m.secLast || '')).trim(), tag: 'secondary' });
-  var kids = m.kids || [];
-  var rem = (m.guestsTotal || 0) - (m.guestsUsed || 0);
-  var body = document.getElementById('sci-body');
-  var html = '<div class="sci-title">Check In</div>'
-    + '<div class="sci-sub2" style="text-align:left;font-weight:600;color:var(--bld)">Select everyone who is here today:</div>'
-    + '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mu)">Adults</div>';
-  adults.forEach(function(a, i) {
-    html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--sand);border-radius:10px;cursor:pointer">'
-      + '<input type="checkbox" class="sci-person" data-type="adult" checked style="width:22px;height:22px;accent-color:var(--or);flex-shrink:0"> '
-      + '<span style="font-size:15px;font-weight:600;color:var(--bld)">' + a.name + ' <span style="color:var(--mu);font-size:12px;font-weight:400">(' + a.tag + ')</span></span></label>';
-  });
-  if (kids.length) {
-    html += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mu)">Children</div>';
-    kids.forEach(function(k) {
-      html += '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--sand);border-radius:10px;cursor:pointer">'
-        + '<input type="checkbox" class="sci-person" data-type="child" checked style="width:22px;height:22px;accent-color:var(--or);flex-shrink:0"> '
-        + '<span style="font-size:15px;font-weight:600;color:var(--bld)">' + k + '</span></label>';
-    });
-  }
-  // Guest passes
-  html += '<div style="background:var(--sand);border-radius:10px;padding:12px">'
-    + '<div style="display:flex;align-items:center;justify-content:space-between">'
-    + '<div><div style="font-size:13px;font-weight:700;color:var(--bld)">Guest Passes</div>'
-    + '<div style="font-size:11px;color:var(--mu)">' + rem + ' remaining</div></div>'
-    + '<div style="display:flex;align-items:center;gap:12px">'
-    + '<button onclick="sciAdjGuests(-1)" style="width:36px;height:36px;border-radius:50%;background:var(--or);border:none;color:#fff;font-size:20px;font-weight:700;cursor:pointer;font-family:Inter,sans-serif">-</button>'
-    + '<span id="sci-guests" style="font-size:20px;font-weight:800;min-width:24px;text-align:center">0</span>'
-    + '<button onclick="sciAdjGuests(1)" style="width:36px;height:36px;border-radius:50%;background:var(--or);border:none;color:#fff;font-size:20px;font-weight:700;cursor:pointer;font-family:Inter,sans-serif">+</button>'
-    + '</div></div></div>';
-  html += '<button onclick="sciSubmitCheckin()" style="width:100%;padding:16px;background:var(--or);border:none;color:#fff;border-radius:11px;font-size:18px;font-weight:800;font-family:Inter,sans-serif;cursor:pointer">Check In</button>';
-  body.innerHTML = html;
-  window._sciGuestRem = rem;
-}
 
 var _sciGuests = 0;
-function sciAdjGuests(d) {
-  var rem = window._sciGuestRem || 0;
-  _sciGuests = Math.max(0, Math.min(rem, _sciGuests + d));
-  if (_sciGuests > rem) {
-    document.getElementById('sci-body').innerHTML = '<div class="sci-title" style="color:var(--am)">No Passes Remaining</div>'
-      + '<div class="sci-sub2">You have no guest passes left. Please see the attendant for assistance.</div>'
-      + '<button onclick="sciShowCheckin()" style="width:100%;padding:14px;background:var(--sand);border:1.5px solid var(--sand2);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--tx)">Back</button>';
-    return;
-  }
-  var el = document.getElementById('sci-guests');
-  if (el) el.textContent = _sciGuests;
-}
 
-function sciSubmitCheckin() {
-  var m = members.find(function(x) { return x.id === sciMemberId; });
-  if (!m) return;
-  var checked = document.querySelectorAll('.sci-person:checked');
-  var checkedAdults = [], checkedKids = [];
-  checked.forEach(function(c) {
-    var label = c.parentElement.querySelector('span');
-    var name = label ? label.childNodes[0].textContent.trim() : '';
-    if (c.dataset.type === 'adult') checkedAdults.push(name);
-    else checkedKids.push(name);
-  });
-  if (!checkedAdults.length && !checkedKids.length) {
-    sciShowError('Please select at least one person.');
-    return;
-  }
-  var guests = _sciGuests || 0;
-  var v = {
-    id: uid(), memberId: m.id, ts: new Date().toISOString(),
-    adults: checkedAdults.length, children: checkedKids.length,
-    checkedAdults: checkedAdults, checkedKids: checkedKids,
-    guestPasses: guests, passesPurchased: 0, whileUnpaid: false,
-    selfCheckin: true
-  };
-  if (guests > 0) {
-    var updated = Object.assign({}, m, { guestsUsed: (m.guestsUsed || 0) + guests });
-    saveMember(updated);
-    var i = members.findIndex(function(x) { return x.id === sciMemberId; });
-    if (i >= 0) members[i] = updated;
-  }
-  saveVisit(v);
-  _sciGuests = 0;
-  sciShowSuccess(m.first + ' ' + m.last, checkedAdults.concat(checkedKids));
-}
 
 function sciShowSuccess(name, people) {
   var body = document.getElementById('sci-body');
   body.innerHTML = '<div class="sci-success">'
     + '<div class="sci-check">✅</div>'
-    + '<div class="sci-success-name">Enjoy the pool, ' + name.split(' ')[0] + '!</div>'
-    + '<div class="sci-success-sub">' + people.join(', ') + '</div>'
+    + '<div class="sci-success-name">Enjoy the pool, ' + esc(name.split(' ')[0]) + '!</div>'
+    + '<div class="sci-success-sub">' + esc(people.join(', ')) + '</div>'
     + '<div class="sci-success-sub" style="margin-top:8px;font-size:12px;color:var(--mu)">Resetting in 5 seconds...</div>'
     + '</div>';
   // Play chime
@@ -2020,11 +1891,6 @@ function sciShowSuccess(name, people) {
   }, 5000);
 }
 
-function sciForgetDevice() {
-  try { localStorage.removeItem('gsc_sci_member'); } catch(e) {}
-  sciMemberId = null;
-  sciShowSetup();
-}
 
 function sciShowError(msg) {
   var existing = document.getElementById('sci-err');
@@ -2065,32 +1931,6 @@ function sciNumpad(fn) {
   }).join('') + '</div>';
 }
 
-// ── ATTENDANT: Generate setup code for a member ───────────────────────────────
-function generateSciCode(memberId) {
-  var m = members.find(function(x) { return x.id === memberId; });
-  if (!m) return;
-  if (m.status !== 'paid') { showToast('Member must be paid to set up self check-in', 'warn'); return; }
-  var code = Math.floor(100000 + Math.random() * 900000).toString();
-  if (fbReady && db) {
-    db.collection('sci_codes').doc(code).set({
-      memberId: memberId,
-      created: Date.now(),
-      used: false
-    }).then(function() {
-      showToast('Setup code: ' + code + ' (single use)', 'ok');
-      // Show prominently
-      var el = document.getElementById('mm-body');
-      if (el) {
-        var banner = document.createElement('div');
-        banner.style.cssText = 'background:var(--grl);border:2px solid var(--gr);border-radius:10px;padding:14px;text-align:center;margin-bottom:8px';
-        banner.innerHTML = '<div style="font-size:11px;font-weight:700;color:var(--gr);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Self Check-In Setup Code</div>'
-          + '<div style="font-size:32px;font-weight:800;letter-spacing:8px;color:var(--bld)">' + code + '</div>'
-          + '<div style="font-size:11px;color:var(--mu);margin-top:4px">Single use &middot; Give to member</div>';
-        el.insertBefore(banner, el.firstChild);
-      }
-    });
-  }
-}
 
 // ── MEMBERSHIP APPLICATIONS ───────────────────────────────────────────────────
 var applications = [];
@@ -2165,17 +2005,17 @@ function renderApplyStep1(){
   body.innerHTML='<div style="display:flex;flex-direction:column;gap:12px">'
     +'<div style="background:#fff;border-radius:12px;padding:16px">'
     +'<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--or);margin-bottom:12px">Step 1 of 4 — Primary Member</div>'
-    +'<div class="frow"><div class="fg"><label class="fl">First Name *</label><input class="fi" id="af-first" value="'+(applyData.first||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Last Name *</label><input class="fi" id="af-last" value="'+(applyData.last||'')+'"></div></div>'
-    +'<div class="fg"><label class="fl">Date of Birth *</label><input class="fi" id="af-dob" type="date" value="'+(applyData.dob||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Email *</label><input class="fi" id="af-email" type="email" value="'+(applyData.email||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Phone *</label><input class="fi" id="af-phone" type="tel" value="'+(applyData.phone||'')+'" oninput="this.value=formatPhone(this.value)"></div>'
-    +'<div class="fg"><label class="fl">Street Address *</label><input class="fi" id="af-street" value="'+(applyData.street||'')+'"></div>'
-    +'<div class="frow"><div class="fg"><label class="fl">City *</label><input class="fi" id="af-city" value="'+(applyData.city||'')+'"></div>'
-    +'<div class="fg" style="max-width:70px"><label class="fl">State</label><input class="fi" id="af-state" value="'+(applyData.state||'NC')+'" maxlength="2"></div>'
-    +'<div class="fg" style="max-width:90px"><label class="fl">Zip *</label><input class="fi" id="af-zip" type="tel" value="'+(applyData.zip||'')+'" maxlength="5"></div></div>'
+    +'<div class="frow"><div class="fg"><label class="fl">First Name *</label><input class="fi" id="af-first" value="'+esc(applyData.first||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Last Name *</label><input class="fi" id="af-last" value="'+esc(applyData.last||'')+'"></div></div>'
+    +'<div class="fg"><label class="fl">Date of Birth *</label><input class="fi" id="af-dob" type="date" value="'+esc(applyData.dob||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Email *</label><input class="fi" id="af-email" type="email" value="'+esc(applyData.email||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Phone *</label><input class="fi" id="af-phone" type="tel" value="'+esc(applyData.phone||'')+'" oninput="this.value=formatPhone(this.value)"></div>'
+    +'<div class="fg"><label class="fl">Street Address *</label><input class="fi" id="af-street" value="'+esc(applyData.street||'')+'"></div>'
+    +'<div class="frow"><div class="fg"><label class="fl">City *</label><input class="fi" id="af-city" value="'+esc(applyData.city||'')+'"></div>'
+    +'<div class="fg" style="max-width:70px"><label class="fl">State</label><input class="fi" id="af-state" value="'+esc(applyData.state||'NC')+'" maxlength="2"></div>'
+    +'<div class="fg" style="max-width:90px"><label class="fl">Zip *</label><input class="fi" id="af-zip" type="tel" value="'+esc(applyData.zip||'')+'" maxlength="5"></div></div>'
     +'<div class="fg"><label class="fl">Membership Type *</label><select class="fs" id="af-type">'
-    +CONFIG.membershipTypes.map(function(t){return'<option'+(applyData.mtype===t.key?' selected':'')+' value="'+t.key+'">'+t.label+'</option>';}).join('')
+    +CONFIG.membershipTypes.map(function(t){return'<option'+(applyData.mtype===t.key?' selected':'')+' value="'+esc(t.key)+'">'+esc(t.label)+'</option>';}).join('')
     +'</select></div>'
     +'</div>'
     +'<button onclick="applyStep1Next()" style="width:100%;padding:14px;background:var(--or);border:none;color:#fff;border-radius:11px;font-size:16px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Next &rarr;</button>'
@@ -2205,16 +2045,16 @@ function renderApplyStep2(){
     +'<div style="background:#fff;border-radius:12px;padding:16px">'
     +'<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--or);margin-bottom:12px">Step 2 of 4 — Household Members</div>'
     +(needsSec?'<div style="font-size:13px;font-weight:700;color:var(--bld);margin-bottom:8px">Secondary Adult (if applicable)</div>'
-    +'<div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="af-sec-first" value="'+(applyData.secFirst||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Last Name</label><input class="fi" id="af-sec-last" value="'+(applyData.secLast||'')+'"></div></div>'
-    +'<div class="fg"><label class="fl">Date of Birth</label><input class="fi" id="af-sec-dob" type="date" value="'+(applyData.secDob||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="af-sec-phone" type="tel" value="'+(applyData.secPhone||'')+'" oninput="this.value=formatPhone(this.value)"></div>'
-    +'<div class="fg"><label class="fl">Email</label><input class="fi" id="af-sec-email" type="email" value="'+(applyData.secEmail||'')+'"></div>':'')
+    +'<div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="af-sec-first" value="'+esc(applyData.secFirst||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Last Name</label><input class="fi" id="af-sec-last" value="'+esc(applyData.secLast||'')+'"></div></div>'
+    +'<div class="fg"><label class="fl">Date of Birth</label><input class="fi" id="af-sec-dob" type="date" value="'+esc(applyData.secDob||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="af-sec-phone" type="tel" value="'+esc(applyData.secPhone||'')+'" oninput="this.value=formatPhone(this.value)"></div>'
+    +'<div class="fg"><label class="fl">Email</label><input class="fi" id="af-sec-email" type="email" value="'+esc(applyData.secEmail||'')+'"></div>':'')
     +(tc.allowChildren?'<div style="font-size:13px;font-weight:700;color:var(--bld);margin:'+(needsSec?'12px':'0')+'px 0 8px">Children</div>'
     +'<div id="af-kids-list">'+((applyData.kids||[]).map(function(k){
       return'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">'
-        +'<input class="fi af-kid-name" placeholder="Child first name" value="'+k.name+'" style="flex:1">'
-        +'<input class="fi af-kid-dob" type="date" value="'+k.dob+'" style="flex:1">'
+        +'<input class="fi af-kid-name" placeholder="Child first name" value="'+esc(k.name)+'" style="flex:1">'
+        +'<input class="fi af-kid-dob" type="date" value="'+esc(k.dob)+'" style="flex:1">'
         +'<button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;cursor:pointer;flex-shrink:0;font-size:16px">&#x2715;</button>'
         +'</div>';
     })).join('')+'</div>'
@@ -2266,14 +2106,14 @@ function renderApplyStep3(){
     +'<div style="background:#fff;border-radius:12px;padding:16px">'
     +'<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--or);margin-bottom:12px">Step 3 of 4 — About Your Application</div>'
     +'<div class="fg"><label class="fl">Current GSC Member Reference * <span style="font-size:11px;color:var(--mu)">(type "None" if you have none)</span></label>'
-    +'<input class="fi" id="af-ref" value="'+(applyData.reference||'')+'" placeholder="Member first and last name or None"></div>'
+    +'<input class="fi" id="af-ref" value="'+esc(applyData.reference||'')+'" placeholder="Member first and last name or None"></div>'
     +'<div class="fg"><label class="fl">How did you hear about the club? *</label>'
     +'<select class="fs" id="af-heard">'
     +'<option value="">Select one...</option>'
     +['Current member referral','Social media','Neighbor / word of mouth','Drove by the pool','Community board / flyer','Other'].map(function(o){return'<option'+(applyData.heard===o?' selected':'')+'>'+o+'</option>';}).join('')
     +'</select></div>'
     +'<div class="fg"><label class="fl">Why do you want to join Gibsonville Swim Club? *</label>'
-    +'<textarea class="fi" id="af-why" rows="3" style="resize:vertical" placeholder="Tell us a bit about your family and why you want to join...">'+(applyData.why||'')+'</textarea></div>'
+    +'<textarea class="fi" id="af-why" rows="3" style="resize:vertical" placeholder="Tell us a bit about your family and why you want to join...">'+esc(applyData.why||'')+'</textarea></div>'
     +'</div>'
     +'<div style="display:flex;gap:8px">'
     +'<button onclick="renderApplyStep2()" style="flex:1;padding:13px;background:var(--sand);border:1.5px solid var(--sand2);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--tx)">&larr; Back</button>'
@@ -2307,8 +2147,8 @@ function renderApplyStep4(){
     +'<input type="checkbox" id="af-confirm-waiver" style="width:20px;height:20px;margin-top:2px;accent-color:var(--or);flex-shrink:0">'
     +'<span style="font-size:13px;color:var(--tx)">I have read, understand, and agree to the Release, Indemnification and Hold Harmless Agreement above.</span></label>'
     +'<div class="fg"><label class="fl">Digital Signature * <span style="font-size:11px;color:var(--mu)">(type your full name as your legal signature)</span></label>'
-    +'<input class="fi" id="af-sig" placeholder="Full legal name" value="'+(applyData.signature||'')+'"></div>'
-    +'<div class="fg"><label class="fl">Date</label><input class="fi" id="af-sigdate" type="date" value="'+(applyData.sigDate||new Date().toISOString().slice(0,10))+'"></div>'
+    +'<input class="fi" id="af-sig" placeholder="Full legal name" value="'+esc(applyData.signature||'')+'"></div>'
+    +'<div class="fg"><label class="fl">Date</label><input class="fi" id="af-sigdate" type="date" value="'+esc(applyData.sigDate||new Date().toISOString().slice(0,10))+'"></div>'
     +'</div>'
     +'<div style="display:flex;gap:8px">'
     +'<button onclick="renderApplyStep3()" style="flex:1;padding:13px;background:var(--sand);border:1.5px solid var(--sand2);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--tx)">&larr; Back</button>'
@@ -2342,7 +2182,7 @@ function submitApplication(){
   document.getElementById('apply-body').innerHTML='<div style="background:#fff;border-radius:14px;padding:30px;text-align:center">'
     +'<div style="font-size:60px;margin-bottom:12px">&#x2705;</div>'
     +'<div style="font-size:20px;font-weight:800;color:var(--gr);margin-bottom:8px">Application Submitted!</div>'
-    +'<div style="font-size:14px;color:var(--mu);line-height:1.6">Thank you, '+applyData.first+'! The board will review your application and contact you at '+applyData.email+' within 72 hours.</div>'
+    +'<div style="font-size:14px;color:var(--mu);line-height:1.6">Thank you, '+esc(applyData.first)+'! The board will review your application and contact you at '+esc(applyData.email)+' within 72 hours.</div>'
     +'</div>';
   applyData={};
 }
@@ -2387,21 +2227,21 @@ function appCard(a,majority){
   var borderColor=a.status==='approved'?'var(--gr)':a.status==='rejected'?'var(--re)':'var(--bl)';
   return'<div style="background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:14px;border-left:4px solid '+borderColor+'">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">'
-    +'<div style="font-size:16px;font-weight:800;color:var(--bld)">'+a.first+' '+a.last+'</div>'
-    +'<span style="font-size:10px;font-weight:700;text-transform:uppercase;color:'+statusColor+';background:var(--sand);padding:3px 8px;border-radius:10px">'+a.status+'</span>'
+    +'<div style="font-size:16px;font-weight:800;color:var(--bld)">'+esc(a.first)+' '+esc(a.last)+'</div>'
+    +'<span style="font-size:10px;font-weight:700;text-transform:uppercase;color:'+statusColor+';background:var(--sand);padding:3px 8px;border-radius:10px">'+esc(a.status)+'</span>'
     +'</div>'
-    +'<div style="font-size:12px;color:var(--mu);margin-bottom:4px">'+a.mtype+' &middot; Submitted '+new Date(a.submittedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
-    +'<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Ref: '+(a.reference||'None')+'</div>'
+    +'<div style="font-size:12px;color:var(--mu);margin-bottom:4px">'+esc(a.mtype)+' &middot; Submitted '+new Date(a.submittedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
+    +'<div style="font-size:12px;color:var(--mu);margin-bottom:8px">Ref: '+esc(a.reference||'None')+'</div>'
     +(a.status==='pending'?'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'
     +'<div style="flex:1;background:var(--grl);border-radius:8px;padding:6px;text-align:center;font-size:12px;font-weight:700;color:var(--gr)">'+approveCount+' Approve</div>'
     +'<div style="flex:1;background:var(--rel);border-radius:8px;padding:6px;text-align:center;font-size:12px;font-weight:700;color:var(--re)">'+rejectCount+' Reject</div>'
     +'<div style="font-size:11px;color:var(--mu)">Need '+majority+'</div>'
     +'</div>':'')
     +'<div style="display:flex;gap:8px">'
-    +'<button data-appid="'+a.id+'" onclick="openAppReview(this.dataset.appid)" style="flex:2;padding:9px;background:var(--sand);border:1.5px solid var(--sand2);border-radius:9px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--tx)">View Details</button>'
+    +'<button data-appid="'+esc(a.id)+'" onclick="openAppReview(this.dataset.appid)" style="flex:2;padding:9px;background:var(--sand);border:1.5px solid var(--sand2);border-radius:9px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--tx)">View Details</button>'
     +(a.status==='pending'&&can('canVoteApplications')&&!myVote?
-      '<button data-appid="'+a.id+'" onclick="voteApplication(this.dataset.appid,&quot;approve&quot;)" style="flex:1;padding:9px;background:var(--grl);border:1.5px solid var(--gr);border-radius:9px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--gr)">✔ Approve</button>'
-      +'<button data-appid="'+a.id+'" onclick="voteApplication(this.dataset.appid,&quot;reject&quot;)" style="flex:1;padding:9px;background:var(--rel);border:1.5px solid var(--re);border-radius:9px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--re)">✖ Reject</button>'
+      '<button data-appid="'+esc(a.id)+'" onclick="voteApplication(this.dataset.appid,&quot;approve&quot;)" style="flex:1;padding:9px;background:var(--grl);border:1.5px solid var(--gr);border-radius:9px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--gr)">✔ Approve</button>'
+      +'<button data-appid="'+esc(a.id)+'" onclick="voteApplication(this.dataset.appid,&quot;reject&quot;)" style="flex:1;padding:9px;background:var(--rel);border:1.5px solid var(--re);border-radius:9px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--re)">✖ Reject</button>'
     :myVote?'<div style="flex:2;padding:9px;text-align:center;font-size:12px;font-weight:700;color:var(--mu)">Voted: '+myVote+'</div>':'')
     +'</div></div>';
 }
@@ -2429,7 +2269,7 @@ function openAppReview(appId){
   html+='<div style="background:var(--sand);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px">';
   details.forEach(function(d){
     html+='<div style="display:flex;gap:8px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mu);min-width:110px;padding-top:1px">'+d[0]+'</div>'
-      +'<div style="font-size:13px;color:var(--tx);flex:1">'+d[1]+'</div></div>';
+      +'<div style="font-size:13px;color:var(--tx);flex:1">'+esc(d[1])+'</div></div>';
   });
   html+='</div>';
   // Votes
@@ -2439,8 +2279,8 @@ function openAppReview(appId){
     +'<div style="flex:1;background:var(--grl);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:800;color:var(--gr)">'+approveCount+'</div><div style="font-size:10px;color:var(--gr);font-weight:700">APPROVE</div></div>'
     +'<div style="flex:1;background:var(--rel);border-radius:8px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:800;color:var(--re)">'+rejectCount+'</div><div style="font-size:10px;color:var(--re);font-weight:700">REJECT</div></div>'
     +'</div>';
-  if(a.votes&&a.votes.approve&&a.votes.approve.length) html+='<div style="font-size:11px;color:var(--gr)">Approved by: '+a.votes.approve.join(', ')+'</div>';
-  if(a.votes&&a.votes.reject&&a.votes.reject.length) html+='<div style="font-size:11px;color:var(--re)">Rejected by: '+a.votes.reject.join(', ')+'</div>';
+  if(a.votes&&a.votes.approve&&a.votes.approve.length) html+='<div style="font-size:11px;color:var(--gr)">Approved by: '+esc(a.votes.approve.join(', '))+'</div>';
+  if(a.votes&&a.votes.reject&&a.votes.reject.length) html+='<div style="font-size:11px;color:var(--re)">Rejected by: '+esc(a.votes.reject.join(', '))+'</div>';
   html+='</div>';
   // Vote buttons
   if(a.status==='pending'&&can('canVoteApplications')){
@@ -2451,8 +2291,8 @@ function openAppReview(appId){
     }
     if(!myVote){
       html+='<div style="display:flex;gap:8px">'
-        +'<button data-appid="'+a.id+'" onclick="voteApplication(this.dataset.appid,&quot;approve&quot;);closeAppReview();" style="flex:1;padding:13px;background:var(--grl);border:2px solid var(--gr);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--gr)">✔ Approve</button>'
-        +'<button data-appid="'+a.id+'" onclick="voteApplication(this.dataset.appid,&quot;reject&quot;);closeAppReview();" style="flex:1;padding:13px;background:var(--rel);border:2px solid var(--re);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--re)">✖ Reject</button>'
+        +'<button data-appid="'+esc(a.id)+'" onclick="voteApplication(this.dataset.appid,&quot;approve&quot;);closeAppReview();" style="flex:1;padding:13px;background:var(--grl);border:2px solid var(--gr);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--gr)">✔ Approve</button>'
+        +'<button data-appid="'+esc(a.id)+'" onclick="voteApplication(this.dataset.appid,&quot;reject&quot;);closeAppReview();" style="flex:1;padding:13px;background:var(--rel);border:2px solid var(--re);border-radius:11px;font-size:15px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:var(--re)">✖ Reject</button>'
         +'</div>';
     } else {
       html+='<div style="text-align:center;font-size:13px;font-weight:700;color:var(--mu);padding:8px">You voted: '+myVote+'</div>';
@@ -2463,14 +2303,14 @@ function openAppReview(appId){
     html+='<div style="border-top:1px solid var(--sand2);padding-top:10px;display:flex;flex-direction:column;gap:8px">'
       +'<div style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--mu)">Admin Override</div>'
       +'<div style="display:flex;gap:8px">'
-      +'<button data-appid="'+a.id+'" onclick="adminApproveApp(this.dataset.appid)" style="flex:1;padding:11px;background:var(--gr);border:none;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:#fff">Force Approve</button>'
-      +'<button data-appid="'+a.id+'" onclick="adminRejectApp(this.dataset.appid)" style="flex:1;padding:11px;background:var(--re);border:none;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:#fff">Force Reject</button>'
+      +'<button data-appid="'+esc(a.id)+'" onclick="adminApproveApp(this.dataset.appid)" style="flex:1;padding:11px;background:var(--gr);border:none;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:#fff">Force Approve</button>'
+      +'<button data-appid="'+esc(a.id)+'" onclick="adminRejectApp(this.dataset.appid)" style="flex:1;padding:11px;background:var(--re);border:none;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;color:#fff">Force Reject</button>'
       +'</div></div>';
   }
   // Admin notes
   html+='<div class="fg"><label class="fl">Admin Notes</label>'
-    +'<textarea class="fi" id="app-admin-note" rows="2" style="resize:vertical" placeholder="Internal notes about this application...">'+(a.adminNotes||'')+'</textarea></div>'
-    +'<button data-appid="'+a.id+'" onclick="saveAppNote(this.dataset.appid)" style="width:100%;padding:11px;background:var(--bl);border:none;color:#fff;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Save Notes</button>';
+    +'<textarea class="fi" id="app-admin-note" rows="2" style="resize:vertical" placeholder="Internal notes about this application...">'+esc(a.adminNotes||'')+'</textarea></div>'
+    +'<button data-appid="'+esc(a.id)+'" onclick="saveAppNote(this.dataset.appid)" style="width:100%;padding:11px;background:var(--bl);border:none;color:#fff;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Save Notes</button>';
   html+='</div>';
   body.innerHTML=html;
   var _aov=document.getElementById('appreview-overlay');
@@ -2603,16 +2443,16 @@ function renderDedupResults(){
     html+='<div style="background:var(--sand);border-radius:var(--r);padding:14px;margin-bottom:12px;border:1.5px solid var(--sand2)">';
     html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mu);margin-bottom:8px">Group '+(gi+1)+' of '+groups.length+'</div>';
     grp.forEach(function(m){
-      var kids=Array.isArray(m.kids)&&m.kids.length?m.kids.join(', '):(m.kids&&m.kids!='nan'?m.kids:'');
+      var kids=Array.isArray(m.kids)&&m.kids.length?m.kids.map(function(k){return esc(k);}).join(', '):(m.kids&&m.kids!='nan'?esc(m.kids):'');
       html+='<div style="background:#fff;border-radius:var(--r-sm);padding:12px;margin-bottom:6px;border-left:4px solid '+(m.status==='paid'?'#22c55e':'#ef4444')+'">'
         +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'
-        +'<div><div style="font-size:14px;font-weight:700;color:var(--bld)">'+m.last+', '+m.first+'</div>'
-        +'<div style="font-size:11px;color:var(--mu)">'+m.type+' · '+m.status+(m.email?' · '+m.email:'')+'</div>'
+        +'<div><div style="font-size:14px;font-weight:700;color:var(--bld)">'+esc(m.last)+', '+esc(m.first)+'</div>'
+        +'<div style="font-size:11px;color:var(--mu)">'+esc(m.type)+' · '+esc(m.status)+(m.email?' · '+esc(m.email):'')+'</div>'
         +(kids?'<div style="font-size:11px;color:var(--mu)">Kids: '+kids+'</div>':'')+'</div>'
-        +'<button data-mid="'+m.id+'" onclick="dedupDelete(this.dataset.mid)" style="padding:6px 10px;background:var(--rel);border:1.5px solid var(--re);border-radius:8px;font-size:11px;font-weight:700;color:var(--re);cursor:pointer;font-family:-apple-system,sans-serif;flex-shrink:0">🗑 Delete</button>'
+        +'<button data-mid="'+esc(m.id)+'" onclick="dedupDelete(this.dataset.mid)" style="padding:6px 10px;background:var(--rel);border:1.5px solid var(--re);border-radius:8px;font-size:11px;font-weight:700;color:var(--re);cursor:pointer;font-family:-apple-system,sans-serif;flex-shrink:0">🗑 Delete</button>'
         +'</div></div>';
     });
-    html+='<button data-ids=\''+grp.map(function(m){return m.id;}).join('|')+'\' onclick=\'dedupMergeByAttr(this)\' style=\'width:100%;padding:12px;background:var(--bl);border:none;border-radius:var(--r-sm);font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:-apple-system,sans-serif;margin-top:4px\'>⊕ Merge into one record</button>';
+    html+='<button data-ids="'+esc(grp.map(function(m){return m.id;}).join('|'))+'" onclick="dedupMergeByAttr(this)" style="width:100%;padding:12px;background:var(--bl);border:none;border-radius:var(--r-sm);font-size:14px;font-weight:700;color:#fff;cursor:pointer;font-family:-apple-system,sans-serif;margin-top:4px">⊕ Merge into one record</button>';
     html+='</div>';
   });
   body.innerHTML=html;
@@ -2754,16 +2594,16 @@ function buildCrmSection(m){
   // Tasks
   html+='<div class="sec-lbl" style="display:flex;align-items:center;justify-content:space-between">'
     +'<span>Tasks'+(openTasks.length?' <span style="background:var(--or);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700">'+openTasks.length+'</span>':'')+'</span>'
-    +'<button onclick="showAddTaskForm(\''+mid+'\')" style="padding:4px 10px;background:var(--bl);border:none;color:#fff;border-radius:8px;font-size:11px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">+ Add Task</button>'
+    +'<button onclick="showAddTaskForm('+jsAttr(mid)+')" style="padding:4px 10px;background:var(--bl);border:none;color:#fff;border-radius:8px;font-size:11px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">+ Add Task</button>'
     +'</div>';
 
-  html+='<div id="task-form-'+mid+'" style="display:none;flex-direction:column;gap:8px;background:var(--sand);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;border:1.5px solid var(--sand2)">'
-    +'<input id="task-title-'+mid+'" class="fi" placeholder="Task title...">'
+  html+='<div id="task-form-'+esc(mid)+'" style="display:none;flex-direction:column;gap:8px;background:var(--sand);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;border:1.5px solid var(--sand2)">'
+    +'<input id="task-title-'+esc(mid)+'" class="fi" placeholder="Task title...">'
     +'<div style="display:flex;gap:8px;align-items:center">'
     +'<label class="fl" style="margin:0;white-space:nowrap;flex-shrink:0">Due:</label>'
-    +'<input type="date" id="task-due-'+mid+'" class="fi" style="flex:1">'
-    +'<button onclick="submitAddTask(\''+mid+'\')" style="padding:9px 14px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Save</button>'
-    +'<button onclick="document.getElementById(\'task-form-'+mid+'\').style.display=\'none\'" style="padding:9px 10px;background:var(--sand2);border:none;color:var(--mu);border-radius:9px;font-size:13px;cursor:pointer">✕</button>'
+    +'<input type="date" id="task-due-'+esc(mid)+'" class="fi" style="flex:1">'
+    +'<button onclick="submitAddTask('+jsAttr(mid)+')" style="padding:9px 14px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Save</button>'
+    +'<button onclick="document.getElementById('+jsAttr('task-form-'+mid)+').style.display=\'none\'" style="padding:9px 10px;background:var(--sand2);border:none;color:var(--mu);border-radius:9px;font-size:13px;cursor:pointer">✕</button>'
     +'</div></div>';
 
   if(openTasks.length){
@@ -2771,13 +2611,13 @@ function buildCrmSection(m){
     openTasks.forEach(function(t){
       var overdue=t.dueDate&&new Date(t.dueDate+'T00:00:00')<now;
       html+='<div style="background:'+(overdue?'var(--rel)':'#fff')+';border:1.5px solid '+(overdue?'var(--re)':'var(--sand2)')+';border-radius:var(--r-sm);padding:10px 12px;display:flex;align-items:flex-start;gap:10px">'
-        +'<input type="checkbox" style="width:18px;height:18px;accent-color:var(--bl);flex-shrink:0;margin-top:2px;cursor:pointer" onchange="crmToggleTask(\''+mid+'\',\''+t.id+'\')">'
+        +'<input type="checkbox" style="width:18px;height:18px;accent-color:var(--bl);flex-shrink:0;margin-top:2px;cursor:pointer" onchange="crmToggleTask('+jsAttr(mid)+','+jsAttr(t.id)+')">'
         +'<div style="flex:1;min-width:0">'
-        +'<div style="font-size:13px;font-weight:600;color:var(--bld)">'+t.title+'</div>'
+        +'<div style="font-size:13px;font-weight:600;color:var(--bld)">'+esc(t.title)+'</div>'
         +(t.dueDate?'<div style="font-size:11px;margin-top:2px">'+fmtDueDate(t.dueDate)+'</div>':'')
-        +'<div style="font-size:10px;color:var(--mu);margin-top:2px">Added by '+t.createdBy+'</div>'
+        +'<div style="font-size:10px;color:var(--mu);margin-top:2px">Added by '+esc(t.createdBy)+'</div>'
         +'</div>'
-        +'<button onclick="crmDeleteTask(\''+mid+'\',\''+t.id+'\')" style="background:none;border:none;color:var(--mu);font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0;line-height:1">×</button>'
+        +'<button onclick="crmDeleteTask('+jsAttr(mid)+','+jsAttr(t.id)+')" style="background:none;border:none;color:var(--mu);font-size:18px;cursor:pointer;padding:0 4px;flex-shrink:0;line-height:1">×</button>'
         +'</div>';
     });
     html+='</div>';
@@ -2791,8 +2631,8 @@ function buildCrmSection(m){
     doneTasks.forEach(function(t){
       html+='<div style="background:var(--sand);border-radius:var(--r-sm);padding:8px 12px;display:flex;align-items:center;gap:8px;opacity:.7">'
         +'<input type="checkbox" checked disabled style="width:16px;height:16px">'
-        +'<div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--mu);text-decoration:line-through">'+t.title+'</div>'
-        +(t.doneAt?'<div style="font-size:10px;color:var(--mu)">Done '+fmtActivityDate(t.doneAt)+' by '+t.doneBy+'</div>':'')
+        +'<div style="flex:1"><div style="font-size:12px;font-weight:600;color:var(--mu);text-decoration:line-through">'+esc(t.title)+'</div>'
+        +(t.doneAt?'<div style="font-size:10px;color:var(--mu)">Done '+fmtActivityDate(t.doneAt)+' by '+esc(t.doneBy)+'</div>':'')
         +'</div></div>';
     });
     html+='</div></details>';
@@ -2801,14 +2641,14 @@ function buildCrmSection(m){
   // Activity Log
   html+='<div class="sec-lbl" style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">'
     +'<span>Activity Log</span>'
-    +'<button onclick="showAddCommentForm(\''+mid+'\')" style="padding:4px 10px;background:var(--bl);border:none;color:#fff;border-radius:8px;font-size:11px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">+ Comment</button>'
+    +'<button onclick="showAddCommentForm('+jsAttr(mid)+')" style="padding:4px 10px;background:var(--bl);border:none;color:#fff;border-radius:8px;font-size:11px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">+ Comment</button>'
     +'</div>';
 
-  html+='<div id="comment-form-'+mid+'" style="display:none;flex-direction:column;gap:8px;background:var(--sand);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;border:1.5px solid var(--sand2)">'
-    +'<textarea id="comment-text-'+mid+'" class="fi" rows="3" placeholder="Add a note or comment..." style="resize:vertical"></textarea>'
+  html+='<div id="comment-form-'+esc(mid)+'" style="display:none;flex-direction:column;gap:8px;background:var(--sand);border-radius:var(--r-sm);padding:12px;margin-bottom:8px;border:1.5px solid var(--sand2)">'
+    +'<textarea id="comment-text-'+esc(mid)+'" class="fi" rows="3" placeholder="Add a note or comment..." style="resize:vertical"></textarea>'
     +'<div style="display:flex;gap:8px;justify-content:flex-end">'
-    +'<button onclick="document.getElementById(\'comment-form-'+mid+'\').style.display=\'none\'" style="padding:8px 12px;background:var(--sand2);border:none;color:var(--mu);border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Cancel</button>'
-    +'<button onclick="submitAddComment(\''+mid+'\')" style="padding:8px 14px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Save</button>'
+    +'<button onclick="document.getElementById('+jsAttr('comment-form-'+mid)+').style.display=\'none\'" style="padding:8px 12px;background:var(--sand2);border:none;color:var(--mu);border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Cancel</button>'
+    +'<button onclick="submitAddComment('+jsAttr(mid)+')" style="padding:8px 14px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer">Save</button>'
     +'</div></div>';
 
   if(activity.length){
@@ -2818,8 +2658,8 @@ function buildCrmSection(m){
       var color=a.type==='comment'?'var(--bl)':a.type==='status'?'var(--or)':'var(--mu)';
       var icon=a.type==='comment'?'💬':a.type==='status'?'🔄':a.type==='task'?'✅':'📝';
       html+='<div style="background:#fff;border-radius:var(--r-sm);padding:10px 12px;border-left:3px solid '+color+'">'
-        +'<div style="font-size:13px;color:var(--bld);line-height:1.4">'+icon+' '+a.text+'</div>'
-        +'<div style="font-size:10px;color:var(--mu);margin-top:4px">'+a.by+' · '+fmtActivityDate(a.at)+'</div>'
+        +'<div style="font-size:13px;color:var(--bld);line-height:1.4">'+icon+' '+esc(a.text)+'</div>'
+        +'<div style="font-size:10px;color:var(--mu);margin-top:4px">'+esc(a.by)+' · '+fmtActivityDate(a.at)+'</div>'
         +'</div>';
     });
     if(activity.length>15){
@@ -2911,11 +2751,11 @@ function renderTasksDashboard(){
   });
   function taskRow(item){
     var m=item.member, t=item.task;
-    return '<div style="background:#fff;border-radius:var(--r-sm);padding:12px 14px;display:flex;align-items:flex-start;gap:10px;box-shadow:var(--sh);cursor:pointer" onclick="openEditFromTask(\''+m.id+'\')">'
-      +'<input type="checkbox" style="width:18px;height:18px;accent-color:var(--bl);flex-shrink:0;margin-top:2px;cursor:pointer" onclick="event.stopPropagation()" onchange="crmToggleTask(\''+m.id+'\',\''+t.id+'\')">'
+    return '<div style="background:#fff;border-radius:var(--r-sm);padding:12px 14px;display:flex;align-items:flex-start;gap:10px;box-shadow:var(--sh);cursor:pointer" onclick="openEditFromTask('+jsAttr(m.id)+')">'
+      +'<input type="checkbox" style="width:18px;height:18px;accent-color:var(--bl);flex-shrink:0;margin-top:2px;cursor:pointer" onclick="event.stopPropagation()" onchange="crmToggleTask('+jsAttr(m.id)+','+jsAttr(t.id)+')">'
       +'<div style="flex:1;min-width:0">'
-      +'<div style="font-size:13px;font-weight:700;color:var(--bld)">'+t.title+'</div>'
-      +'<div style="font-size:12px;color:var(--mu);margin-top:2px">'+m.last+', '+m.first+' · '+m.type+' · '+m.status+'</div>'
+      +'<div style="font-size:13px;font-weight:700;color:var(--bld)">'+esc(t.title)+'</div>'
+      +'<div style="font-size:12px;color:var(--mu);margin-top:2px">'+esc(m.last)+', '+esc(m.first)+' · '+esc(m.type)+' · '+esc(m.status)+'</div>'
       +(t.dueDate?'<div style="font-size:11px;margin-top:3px">'+fmtDueDate(t.dueDate)+'</div>':'')
       +'</div>'
       +'<div style="font-size:11px;color:var(--bl);font-weight:600;flex-shrink:0">Edit →</div>'
@@ -3089,7 +2929,7 @@ function exportIncidentPDF(id){
     if(!val) return '';
     return '<div style="margin-bottom:14px">'
       +'<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#6b7280;margin-bottom:4px">'+label+'</div>'
-      +'<div style="font-size:13px;color:#111;background:#f9fafb;padding:10px 12px;border-radius:6px;line-height:1.6;white-space:pre-wrap">'+val+'</div>'
+      +'<div style="font-size:13px;color:#111;background:#f9fafb;padding:10px 12px;border-radius:6px;line-height:1.6;white-space:pre-wrap">'+esc(val)+'</div>'
       +'</div>';
   }
   var followHtml='';
@@ -3099,8 +2939,8 @@ function exportIncidentPDF(id){
     inc.followupNotes.forEach(function(n){
       var nd=new Date(n.at);
       followHtml+='<div style="background:#eff6ff;border-left:3px solid #003087;padding:8px 12px;margin-bottom:6px;border-radius:0 6px 6px 0">'
-        +'<div style="font-size:12px;color:#1e3a5f;line-height:1.5">'+n.note+'</div>'
-        +'<div style="font-size:10px;color:#9ca3af;margin-top:3px">'+n.by+' &middot; '+nd.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
+        +'<div style="font-size:12px;color:#1e3a5f;line-height:1.5">'+esc(n.note)+'</div>'
+        +'<div style="font-size:10px;color:#9ca3af;margin-top:3px">'+esc(n.by)+' &middot; '+nd.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
         +'</div>';
     });
     followHtml+='</div>';
@@ -3111,12 +2951,12 @@ function exportIncidentPDF(id){
     +'<div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:4px solid #FA4616;margin-bottom:18px">'
     +'<div><div style="font-size:20px;font-weight:800;color:#003087;letter-spacing:-.3px">Gibsonville Swim Club</div>'
     +'<div style="font-size:12px;color:#6b7280;margin-top:2px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Incident Report</div></div>'
-    +'<div style="text-align:right"><div style="font-size:10px;color:#9ca3af">ID: '+inc.id.slice(-8).toUpperCase()+'</div>'
+    +'<div style="text-align:right"><div style="font-size:10px;color:#9ca3af">ID: '+esc(String(inc.id||'').slice(-8).toUpperCase())+'</div>'
     +'<div style="font-size:11px;font-weight:700;color:#374151;margin-top:2px">'+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div></div>'
     +'</div>'
     +'<div style="display:flex;gap:8px;margin-bottom:18px">'
-    +'<span style="background:'+sevColor+';color:#fff;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700">'+sev+' Severity</span>'
-    +'<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700">'+inc.type+'</span>'
+    +'<span style="background:'+sevColor+';color:#fff;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700">'+esc(sev)+' Severity</span>'
+    +'<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700">'+esc(inc.type)+'</span>'
     +'</div>'
     +'<div style="font-size:12px;color:#374151;margin-bottom:18px;font-weight:600">'+dtStr+'</div>'
     +row('Description',inc.description)
@@ -3136,23 +2976,6 @@ function exportIncidentPDF(id){
 }
 
 
-function updateHeadcountBar(){
-  var todayStr=new Date().toDateString();
-  var headcount=0;
-  visits.filter(function(v){
-    return new Date(v.ts).toDateString()===todayStr;
-  }).forEach(function(v){
-    headcount+=(v.adults||0)+(v.children||0)+(v.guestPasses||0);
-  });
-  var MAX=150;
-  var pct=Math.min(100,Math.round(headcount/MAX*100));
-  // Color: green → amber → red as capacity fills
-  var color=pct<60?'var(--gr)':pct<85?'var(--am)':'var(--re)';
-  var numEl=document.getElementById('ci-headcount-num');
-  var fillEl=document.getElementById('ci-headcount-fill');
-  if(numEl) numEl.innerHTML=headcount+' <span style="font-size:10px;font-weight:500;color:var(--mu)">/ '+MAX+'</span>';
-  if(fillEl){fillEl.style.width=pct+'%';fillEl.style.background=color;}
-}
 
 
 function updateHeadcountBar(){
@@ -3521,8 +3344,8 @@ setInterval(function(){
 },150);
 function formatPhone(r){var d=(r||'').replace(/\D/g,'');if(d.length===10)return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6);if(d.length===11&&d[0]==='1')return '('+d.slice(1,4)+') '+d.slice(4,7)+'-'+d.slice(7);return r||'';}
 function calcAge(dob){var t=new Date(),b=new Date(dob),a=t.getFullYear()-b.getFullYear();var m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a;}
-function statusBadge(s){var map={paid:['b-paid','Paid'],approved:['b-pending','Approved'],unpaid:['b-unpaid','Unpaid'],resigned:['b-inactive','Resigned'],terminated:['b-inactive','Terminated'],frozen:['b-frozen','Frozen']};var r=map[s]||['b-ind',s];return '<span class="badge '+r[0]+'">'+r[1]+'</span>';}
-function typeBadge(t){var cls={Individual:'b-ind',Couples:'b-couples',Family:'b-family',Board:'b-boardtype',Comp:'b-comptype'}[t]||'b-ind';return '<span class="badge '+cls+'">'+t+'</span>';}
+function statusBadge(s){var map={paid:['b-paid','Paid'],approved:['b-pending','Approved'],unpaid:['b-unpaid','Unpaid'],resigned:['b-inactive','Resigned'],terminated:['b-inactive','Terminated'],frozen:['b-frozen','Frozen']};var r=map[s]||['b-ind',s];return '<span class="badge '+r[0]+'">'+esc(r[1])+'</span>';}
+function typeBadge(t){var cls={Individual:'b-ind',Couples:'b-couples',Family:'b-family',Board:'b-boardtype',Comp:'b-comptype'}[t]||'b-ind';return '<span class="badge '+cls+'">'+esc(t)+'</span>';}
 function chipInfo(m){if(m.guestsTotal===0)return{cls:'none',lbl:'No passes'};var r=m.guestsTotal-(m.guestsUsed||0);return{cls:r<=0?'gone':r<=3?'low':'',lbl:'&#x1F3AB; '+r+' left'};}
 function cardCls(m){if(m.status==='unpaid')return'st-unpaid';if(m.status==='approved')return'st-pending';if(m.status==='frozen')return'st-frozen';if(m.status==='resigned'||m.status==='inactive')return'st-inactive';if(m.type==='Comp')return'st-comp';if(m.type==='Board')return'st-board';return'st-paid';}
 function rosterStr(m){var a=m.adults||0,c=m.kids?m.kids.length:(m.children||0),p=[];if(a>0)p.push(a+' adult'+(a>1?'s':''));if(c>0)p.push(c+' child'+(c>1?'ren':''));return p.length?p.join(' &middot; '):'Roster not set';}
@@ -3550,7 +3373,7 @@ function showSuccessFlash(name){
   setTimeout(function(){el.classList.remove('show');},1800);
 }
 
-function showToast(msg,type){type=type||'ok';var t=document.getElementById('toast');t.innerHTML=msg;t.className='toast '+type;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},2800);}
+function showToast(msg,type){type=type||'ok';var t=document.getElementById('toast');t.textContent=msg==null?'':String(msg);t.className='toast '+type;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show');},2800);}
 
 
 function seedDemo(){
@@ -3641,10 +3464,10 @@ function doQuickCI(mid,evt){
 function cardHTML(m,ciMode){
   var chip=chipInfo(m);
   var chipHtml='<div class="gchip '+chip.cls+'">'+chip.lbl+'</div>';
-  return'<button class="mcard '+cardCls(m)+'" onclick="openMember(&quot;'+m.id+'&quot;,'+ciMode+')" style="width:100%;text-align:left;font-family:Inter,sans-serif">'
-    +'<div class="mavatar">'+(m.last||'?')[0]+'</div>'
+  return'<button class="mcard '+cardCls(m)+'" onclick="openMember('+jsAttr(m.id)+','+ciMode+')" style="width:100%;text-align:left;font-family:Inter,sans-serif">'
+    +'<div class="mavatar">'+esc((m.last||'?')[0])+'</div>'
     +'<div class="minfo">'
-    +'<div class="mname">'+m.last+', '+m.first+'</div>'
+    +'<div class="mname">'+esc(m.last)+', '+esc(m.first)+'</div>'
     +'<div class="mmeta">'+typeBadge(m.type)+' '+statusBadge(m.status)+'</div>'
     +(hasCriticalMissing(m)?'<div class="mroster"><span style="color:var(--re);font-weight:700">&#x26A0; Info required</span></div>':'<div class="mroster">'+rosterStr(m)+'</div>')
     +'</div>'+chipHtml+'</button>';
@@ -3703,7 +3526,7 @@ function buildCiAlphaStrips(){
   members.forEach(function(m){if(m.last&&m.status==='paid') lnLetters[m.last[0].toUpperCase()]=true;});
   var lnStrip=document.getElementById('ci-ln-strip'); if(!lnStrip) return;
   lnStrip.innerHTML=Object.keys(lnLetters).sort().map(function(l){
-    return '<button class="ci-alpha-btn'+(ciLastAlpha===l?' on':'')+'" onclick="setCiLastAlpha(&quot;'+l+'&quot;)">'+l+'</button>';
+    return '<button class="ci-alpha-btn'+(ciLastAlpha===l?' on':'')+'" onclick="setCiLastAlpha('+jsAttr(l)+')">'+esc(l)+'</button>';
   }).join('');
   // First name strip - only if last name selected
   var fnSection=document.getElementById('ci-fn-section');
@@ -3721,7 +3544,7 @@ function buildCiAlphaStrips(){
         }
       });
     fnStrip.innerHTML=Object.keys(fnLetters).sort().map(function(l){
-      return '<button class="ci-alpha-btn'+(ciFirstAlpha===l?' on':'')+'" onclick="setCiFirstAlpha(&quot;'+l+'&quot;)">'+l+'</button>';
+      return '<button class="ci-alpha-btn'+(ciFirstAlpha===l?' on':'')+'" onclick="setCiFirstAlpha('+jsAttr(l)+')">'+esc(l)+'</button>';
     }).join('');
     // Update label
     var fnLabel=document.getElementById('ci-fn-label');
@@ -3792,10 +3615,10 @@ function renderCI(){
       var timeLabel=nowH<12?'this morning':nowH<17?'this afternoon':'this evening';
       el.innerHTML='<div class="ci-section-title" style="background:var(--sand)">&#x1F52E; Likely here '+timeLabel+' (based on history)</div>'
         +predicted.map(function(m){
-          return '<button class="predict-card" onclick="openMember(&quot;'+m.id+'&quot;,true)" style="width:100%;text-align:left;font-family:Inter,sans-serif;border:none;cursor:pointer">'
-            +'<div class="mavatar">'+(m.last||'?')[0]+'</div>'
-            +'<div class="minfo"><div class="mname">'+m.last+', '+m.first+'</div>'
-            +'<div class="predict-meta">'+m.type+' &middot; '+(m.status==='paid'?'<span style="color:var(--gr);font-weight:700">Paid</span>':'<span style="color:var(--re);font-weight:700">'+m.status+'</span>')+'</div>'
+          return '<button class="predict-card" onclick="openMember('+jsAttr(m.id)+',true)" style="width:100%;text-align:left;font-family:Inter,sans-serif;border:none;cursor:pointer">'
+            +'<div class="mavatar">'+esc((m.last||'?')[0])+'</div>'
+            +'<div class="minfo"><div class="mname">'+esc(m.last)+', '+esc(m.first)+'</div>'
+            +'<div class="predict-meta">'+esc(m.type)+' &middot; '+(m.status==='paid'?'<span style="color:var(--gr);font-weight:700">Paid</span>':'<span style="color:var(--re);font-weight:700">'+esc(m.status)+'</span>')+'</div>'
             +'</button></div>';
         }).join('')
         +'<div class="ci-section-title" style="background:var(--sand);margin-top:6px">&#x1F4CB; Or use Step 1 above — tap the member\'s last name initial</div>';
@@ -3842,12 +3665,12 @@ function rebuildFilterBtns(){
   if(hasFormer) sf.push({k:'former',lbl:'Former',cls:''});
   sf.forEach(function(f){
     btns+='<button class="fbtn '+(cur===f.k?(f.cls||'on'):'')+"\""
-      +' onclick="setFilter(this,&quot;'+f.k+'&quot;)" style="flex-shrink:0">'+f.lbl+'</button>';
+      +' onclick="setFilter(this,'+jsAttr(f.k)+')" style="flex-shrink:0">'+f.lbl+'</button>';
   });
   btns+='<div style="width:1px;background:var(--sand2);flex-shrink:0;margin:3px 4px"></div>';
   CONFIG.membershipTypes.forEach(function(t){
     btns+='<button class="fbtn '+(cur===t.key?'on':'')+"\""
-      +' onclick="setFilter(this,&quot;'+t.key+'&quot;)" style="flex-shrink:0">'+t.label+'</button>';
+      +' onclick="setFilter(this,'+jsAttr(t.key)+')" style="flex-shrink:0">'+esc(t.label)+'</button>';
   });
   btns+='</div>';
   el.innerHTML=btns;
@@ -3888,7 +3711,7 @@ function renderDir(){
     var allBtnHtml='<button onclick="dirAlpha=\'\';renderDir()" class="alpha-btn'+(dirAlpha===''?' on':'')+'">ALL</button>';
     strip.innerHTML=allBtnHtml+activeLetters.map(function(l){
       var active=dirAlpha===l;
-      return '<button onclick="setAlpha(&quot;'+l+'&quot;)" class="alpha-btn'+(active?' on':'')+'">'+l+'</button>';
+      return '<button onclick="setAlpha('+jsAttr(l)+')" class="alpha-btn'+(active?' on':'')+'">'+esc(l)+'</button>';
     }).join('');
   }
 
@@ -3897,7 +3720,7 @@ function renderDir(){
   var grp={};
   list.forEach(function(m){var l=(m.last||'?')[0].toUpperCase();if(!grp[l])grp[l]=[];grp[l].push(m);});
   el.innerHTML=Object.keys(grp).sort().map(function(l){
-    return'<div class="alpha-hdr">'+l+'</div>'+grp[l].map(function(m){return cardHTML(m,false);}).join('');
+    return'<div class="alpha-hdr">'+esc(l)+'</div>'+grp[l].map(function(m){return cardHTML(m,false);}).join('');
   }).join('');
 }
 
@@ -3912,18 +3735,18 @@ function openMember(id,ciMode){
   var rem=m.guestsTotal-(m.guestsUsed||0);
   var html='<div style="display:flex;gap:6px;flex-wrap:wrap">'+typeBadge(m.type)+' '+statusBadge(m.status)+'</div>'
     +'<div style="display:flex;flex-direction:column;gap:6px">'
-    +'<div class="irow"><span class="ilbl">Email</span><span class="ival">'+(m.email||'&mdash;')+'</span></div>'
-    +'<div class="irow"><span class="ilbl">Phone</span><span class="ival">'+(m.phone||'&mdash;')+'</span></div>'
-    +'<div class="irow"><span class="ilbl">Address</span><span class="ival">'+(m.street||'&mdash;')+(m.city?', '+m.city:'')+(m.state?' '+m.state:'')+(m.zip?' '+m.zip:'')+'</span></div>'
+    +'<div class="irow"><span class="ilbl">Email</span><span class="ival">'+(m.email?esc(m.email):'&mdash;')+'</span></div>'
+    +'<div class="irow"><span class="ilbl">Phone</span><span class="ival">'+(m.phone?esc(m.phone):'&mdash;')+'</span></div>'
+    +'<div class="irow"><span class="ilbl">Address</span><span class="ival">'+(m.street?esc(m.street):'&mdash;')+(m.city?', '+esc(m.city):'')+(m.state?' '+esc(m.state):'')+(m.zip?' '+esc(m.zip):'')+'</span></div>'
     +'<div class="irow"><span class="ilbl">Roster</span><span class="ival">'+rosterStr(m)+'</span></div>'
-    +((m.kids&&m.kids.length)?'<div class="irow"><span class="ilbl">Children</span><span class="ival">'+m.kids.join(', ')+'</span></div>':'')
-    +((m.secFirst||m.secLast)?'<div class="irow"><span class="ilbl">2nd Member</span><span class="ival">'+((m.secFirst||'')+' '+(m.secLast||'')).trim()+(m.secPhone?' &middot; '+m.secPhone:'')+'</span></div>':'')
-    +'<div class="irow"><span class="ilbl">Passes</span><span class="ival">'+(m.guestsTotal===0?'None (Comp)':rem+' of '+m.guestsTotal+' remaining')+'</span></div>'
+    +((m.kids&&m.kids.length)?'<div class="irow"><span class="ilbl">Children</span><span class="ival">'+m.kids.map(function(k){return esc(k);}).join(', ')+'</span></div>':'')
+    +((m.secFirst||m.secLast)?'<div class="irow"><span class="ilbl">2nd Member</span><span class="ival">'+esc(((m.secFirst||'')+' '+(m.secLast||'')).trim())+(m.secPhone?' &middot; '+esc(m.secPhone):'')+'</span></div>':'')
+    +'<div class="irow"><span class="ilbl">Passes</span><span class="ival">'+(m.guestsTotal===0?'None (Comp)':rem+' of '+esc(m.guestsTotal)+' remaining')+'</span></div>'
     +(isLoggedIn()&&isMasterAdmin()?(function(){var rs=getMemberRenewalStatus(m);var color=rs.expired?'var(--re)':rs.expiringSoon?'var(--am)':'var(--gr)';var label=rs.expired?'Expired Oct 1':'Expires in '+rs.daysToExpiry+' days (Oct 1)';return '<div class="irow"><span class="ilbl">Renewal</span><span class="ival" style="color:'+color+';font-weight:700">'+label+'</span></div>';})():'')
-    +(function(){var vn=(m.notes_history||[]).filter(function(n){return n.showAtCheckin;});return vn.length?'<div class="irow"><span class="ilbl">Notes</span><span class="ival" style="color:var(--gr);font-weight:600">'+vn.map(function(n){return n.text;}).join(' | ')+'</span></div>':'';})() 
-    +(m.notes?'<div class="irow"><span class="ilbl">Notes</span><span class="ival" style="color:var(--am);font-weight:600">'+m.notes+'</span></div>':'')
+    +(function(){var vn=(m.notes_history||[]).filter(function(n){return n.showAtCheckin;});return vn.length?'<div class="irow"><span class="ilbl">Notes</span><span class="ival" style="color:var(--gr);font-weight:600">'+vn.map(function(n){return esc(n.text);}).join(' | ')+'</span></div>':'';})() 
+    +(m.notes?'<div class="irow"><span class="ilbl">Notes</span><span class="ival" style="color:var(--am);font-weight:600">'+esc(m.notes)+'</span></div>':'')
     +'</div>';
-  if(m.nannyEnabled&&m.nannyName){html+='<div class="nanny-card"><div class="nanny-title">&#x1F476; Authorized Nanny</div><div class="nanny-row"><span class="nanny-lbl">Name</span><span class="nanny-val">'+m.nannyName+'</span></div><div class="nanny-row"><span class="nanny-lbl">Phone</span><span class="nanny-val">'+(m.nannyPhone||'&mdash;')+'</span></div><div class="nanny-row"><span class="nanny-lbl">Age</span><span class="nanny-val">'+(m.nannyDob?calcAge(m.nannyDob)+' years old':'&mdash;')+'</span></div></div>';}
+  if(m.nannyEnabled&&m.nannyName){html+='<div class="nanny-card"><div class="nanny-title">&#x1F476; Authorized Nanny</div><div class="nanny-row"><span class="nanny-lbl">Name</span><span class="nanny-val">'+esc(m.nannyName)+'</span></div><div class="nanny-row"><span class="nanny-lbl">Phone</span><span class="nanny-val">'+(m.nannyPhone?esc(m.nannyPhone):'&mdash;')+'</span></div><div class="nanny-row"><span class="nanny-lbl">Age</span><span class="nanny-val">'+(m.nannyDob?calcAge(m.nannyDob)+' years old':'&mdash;')+'</span></div></div>';}
   if(ciMode){
     var hardBlock=(m.status!=='paid');
     if(hardBlock){
@@ -3943,7 +3766,7 @@ function openMember(id,ciMode){
       if(!m.zip)missing.push({key:'zip',label:'Zip',type:'text'});
       if(!m.first)missing.push({key:'first',label:'First',type:'text'});
       if(!m.last)missing.push({key:'last',label:'Last',type:'text'});
-      if(missing.length){html+='<div class="incomplete-banner"><div class="incomplete-banner-title">&#x26A0;&#xFE0F; Missing info &mdash; please collect before check-in</div>'+missing.map(function(f){return'<div class="incomplete-field"><span style="min-width:56px;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--am)">'+f.label+'</span><input id="miss-'+f.key+'" type="'+f.type+'" placeholder="Enter '+f.label.toLowerCase()+'"></div>';}).join('')+'<button class="fill-btn" onclick="saveMissingFields(\''+m.id+'\')">&#x1F4BE; Save &amp; Continue</button></div>';}
+      if(missing.length){html+='<div class="incomplete-banner"><div class="incomplete-banner-title">&#x26A0;&#xFE0F; Missing info &mdash; please collect before check-in</div>'+missing.map(function(f){return'<div class="incomplete-field"><span style="min-width:56px;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--am)">'+f.label+'</span><input id="miss-'+f.key+'" type="'+f.type+'" placeholder="Enter '+f.label.toLowerCase()+'"></div>';}).join('')+'<button class="fill-btn" onclick="saveMissingFields('+jsAttr(m.id)+')">&#x1F4BE; Save &amp; Continue</button></div>';}
       var unpaidWarn='';
       if(m.status==='unpaid'){
         var mid=m.id;
@@ -3956,9 +3779,9 @@ function openMember(id,ciMode){
       var kidNames=m.kids&&m.kids.length?m.kids:[];
       var nannyNote=m.nannyEnabled&&m.nannyName?m.nannyName+(m.nannyDob?' (age '+calcAge(m.nannyDob)+')':''):'';
       var rLines=[];
-      if(adultNames.length)rLines.push('<span style="color:rgba(255,255,255,.95);font-weight:700">Adults: '+adultNames.join(', ')+'</span>');
-      if(kidNames.length)rLines.push('<span style="color:rgba(255,255,255,.82)">Children: '+kidNames.join(', ')+'</span>');
-      if(nannyNote)rLines.push('<span style="color:#ffd4c8">Nanny: '+nannyNote+'</span>');
+      if(adultNames.length)rLines.push('<span style="color:rgba(255,255,255,.95);font-weight:700">Adults: '+esc(adultNames.join(', '))+'</span>');
+      if(kidNames.length)rLines.push('<span style="color:rgba(255,255,255,.82)">Children: '+esc(kidNames.join(', '))+'</span>');
+      if(nannyNote)rLines.push('<span style="color:#ffd4c8">Nanny: '+esc(nannyNote)+'</span>');
       var rSummary=rLines.length?'<div style="background:rgba(255,255,255,.08);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5">'+rLines.join('')+'</div>':'';
       html+=rSummary.length?'':'';//placeholder
       // ── Build checklist ──────────────────────────────────────
@@ -3966,14 +3789,14 @@ function openMember(id,ciMode){
       var canAddSec=getTypeConfig(m.type).maxAdults>1&&!getTypeConfig(m.type).requireSecond&&!(m.secFirst||m.secLast);
       var adultsSection='<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0 10px;border-bottom:2px solid rgba(255,255,255,.15)">'+'<div><div style="font-size:15px;font-weight:800;color:var(--bld)">Adults</div>'+'<div style="font-size:11px;color:var(--mu);margin-top:1px">Tap each adult who is here today</div></div>'+'<button onclick="selectAllAdults()" style="padding:8px 16px;background:var(--bl);border:none;border-radius:9px;font-size:12px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif;cursor:pointer">Select All Adults</button></div>'+'<div class="ci-checklist" id="ci-adult-list">';
       // Primary adult
-      adultsSection+='<div class="ci-check-item" id="ci-a0" onclick="ciToggle(\'ci-a0\')"><input type="checkbox" id="chk-a0" onchange="ciToggle(\'ci-a0\')"><label for="chk-a0">'+m.first+' '+m.last+' <span style="opacity:.5;font-size:11px">(primary)</span></label></div>';
+      adultsSection+='<div class="ci-check-item" id="ci-a0" onclick="ciToggle(\'ci-a0\')"><input type="checkbox" id="chk-a0" onchange="ciToggle(\'ci-a0\')"><label for="chk-a0">'+esc(m.first)+' '+esc(m.last)+' <span style="opacity:.5;font-size:11px">(primary)</span></label></div>';
       // Secondary adult
       if(m.secFirst||m.secLast){
-        adultsSection+='<div class="ci-check-item" id="ci-a1" onclick="ciToggle(\'ci-a1\')"><input type="checkbox" id="chk-a1" onchange="ciToggle(\'ci-a1\')"><label for="chk-a1">'+(m.secFirst||'')+' '+(m.secLast||'')+'</label></div>';
+        adultsSection+='<div class="ci-check-item" id="ci-a1" onclick="ciToggle(\'ci-a1\')"><input type="checkbox" id="chk-a1" onchange="ciToggle(\'ci-a1\')"><label for="chk-a1">'+esc(m.secFirst||'')+' '+esc(m.secLast||'')+'</label></div>';
       } else if(needsSecondName){
-        adultsSection+='<div class="ci-check-item missing-name"><span style="font-size:13px;color:#ffd4c8">&#x26A0; Second adult name required for Couples membership</span><button onclick="ciPromptSecondAdult(\''+m.id+'\')" style="margin-left:auto;padding:5px 10px;background:var(--or);border:none;color:#fff;border-radius:7px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;white-space:nowrap">Add Name</button></div>';
+        adultsSection+='<div class="ci-check-item missing-name"><span style="font-size:13px;color:#ffd4c8">&#x26A0; Second adult name required for Couples membership</span><button onclick="ciPromptSecondAdult('+jsAttr(m.id)+')" style="margin-left:auto;padding:5px 10px;background:var(--or);border:none;color:#fff;border-radius:7px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;white-space:nowrap">Add Name</button></div>';
       } else if(canAddSec){
-        adultsSection+='<button class="ci-add-btn" onclick="ciPromptSecondAdult(\''+m.id+'\')" id="ci-add-sec-btn">&#xFF0B; Add second adult</button>';
+        adultsSection+='<button class="ci-add-btn" onclick="ciPromptSecondAdult('+jsAttr(m.id)+')" id="ci-add-sec-btn">&#xFF0B; Add second adult</button>';
       }
       adultsSection+='</div>';
       // Children checklist
@@ -3983,14 +3806,14 @@ function openMember(id,ciMode){
         kidNames.forEach(function(k,i){
           kidsSection+='<div class="ci-check-item" id="ci-k'+i+'" onclick="ciToggle(\'ci-k'+i+'\')">'
             +'<input type="checkbox" id="chk-k'+i+'" onchange="ciToggle(\'ci-k'+i+'\')">'
-            +'<label for="chk-k'+i+'">'+k+'</label></div>';
+            +'<label for="chk-k'+i+'">'+esc(k)+'</label></div>';
         });
         kidsSection+='<button class="ci-add-btn" onclick="ciAddKidInline()">&#xFF0B; Add child</button>';
         kidsSection+='</div>';
       }
       // Guest passes counter
       var gpSection=m.guestsTotal>0
-        ?'<div style="border-top:2px solid var(--am);padding-top:10px;margin-top:4px">'+'<div class="gp-counter-row">'+'<div>'+'<div class="ci-lbl" style="color:var(--am)">&#x1F3AB; Guest Passes — Non-Members Only</div>'+'<div class="ci-sub" style="color:var(--bld);font-weight:600">'+m.guestsTotal+' allotted &middot; '+(m.guestsUsed||0)+' used &middot; '+rem+' remaining</div>'+'</div>'+'<div class="ctr">'+'<button class="cbtn" onclick="adjGuests(-1)">&minus;</button>'+'<div class="cval" id="ci-guests">0</div>'+'<button class="cbtn" onclick="adjGuests(1)" id="gp-plus-btn">+</button>'+'</div></div>'+'<div style="background:var(--aml);border:1.5px solid var(--am);border-radius:var(--r-sm);padding:8px 10px;margin-top:8px;display:flex;align-items:flex-start;gap:8px">'+'<div style="font-size:16px;flex-shrink:0">⚠️</div>'+'<div style="font-size:12px;color:var(--am);font-weight:600;line-height:1.4">For visitors who are <b>NOT</b> on this membership. Adding a family member? Use <b>Edit Member</b> below instead.</div>'+'</div>'+'<div id="gp-live-status" style="margin-top:6px"></div>'+'<div id="gp-confirm" style="display:none"></div>'+'</div>'
+        ?'<div style="border-top:2px solid var(--am);padding-top:10px;margin-top:4px">'+'<div class="gp-counter-row">'+'<div>'+'<div class="ci-lbl" style="color:var(--am)">&#x1F3AB; Guest Passes — Non-Members Only</div>'+'<div class="ci-sub" style="color:var(--bld);font-weight:600">'+esc(m.guestsTotal)+' allotted &middot; '+esc(m.guestsUsed||0)+' used &middot; '+rem+' remaining</div>'+'</div>'+'<div class="ctr">'+'<button class="cbtn" onclick="adjGuests(-1)">&minus;</button>'+'<div class="cval" id="ci-guests">0</div>'+'<button class="cbtn" onclick="adjGuests(1)" id="gp-plus-btn">+</button>'+'</div></div>'+'<div style="background:var(--aml);border:1.5px solid var(--am);border-radius:var(--r-sm);padding:8px 10px;margin-top:8px;display:flex;align-items:flex-start;gap:8px">'+'<div style="font-size:16px;flex-shrink:0">⚠️</div>'+'<div style="font-size:12px;color:var(--am);font-weight:600;line-height:1.4">For visitors who are <b>NOT</b> on this membership. Adding a family member? Use <b>Edit Member</b> below instead.</div>'+'</div>'+'<div id="gp-live-status" style="margin-top:6px"></div>'+'<div id="gp-confirm" style="display:none"></div>'+'</div>'
         :'';
       // Build missing info prompt if needed
       var missing=getMissingSteps(m);
@@ -4042,8 +3865,8 @@ function openMember(id,ciMode){
     }
   }
   if(mv.length){html+='<div><div class="sec-lbl" style="margin-bottom:6px">Recent Visits</div><div class="vlog">'+mv.slice(0,15).map(function(v){var p=[];if(v.adults>0)p.push(v.adults+'A');if(v.children>0)p.push(v.children+'C');if(v.guestPasses>0)p.push('&#x1F3AB;&times;'+v.guestPasses);return'<div class="vitem"><span>'+fmtDate(v.ts)+' '+fmtTime(v.ts)+'</span><span style="color:var(--mu)">'+(p.join(' &middot; ')||'member only')+'</span></div>';}).join('')+'</button></div>';}
-  html+=(m.status==='paid'?'<button class="btn-s" style="margin-bottom:6px" onclick="generateSciCode(&quot;'+m.id+'&quot;)">&#x1F4F1; Set Up Self Check-In</button>':'');
-    html+='<button class="btn-s" onclick="openEdit(\''+m.id+'\')">&#x270F;&#xFE0F; Edit Member</button>';
+  html+=(m.status==='paid'?'<button class="btn-s" style="margin-bottom:6px" onclick="generateSciCode('+jsAttr(m.id)+')">&#x1F4F1; Set Up Self Check-In</button>':'');
+    html+='<button class="btn-s" onclick="openEdit('+jsAttr(m.id)+')">&#x270F;&#xFE0F; Edit Member</button>';
   document.getElementById('mm-body').innerHTML=html;
   var _mmo=document.getElementById('mm-overlay');
   if(_mmo){_mmo.style.display='';_mmo.classList.add('open');}
@@ -4052,7 +3875,7 @@ function openMember(id,ciMode){
 // ── SEASON ROSTER CONFIRMATION ───────────────────────────────────────────────
 // Shown at a member's first check-in after a season reset. Everything is
 // pre-filled with what's on file; nothing is erased.
-function rcEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function rcEsc(v){return esc(v);}
 function rcKidRow(name){
   return '<div style="display:flex;gap:6px;align-items:center"><input class="fi rc-kid" value="'+rcEsc(name)+'" placeholder="Child first name" style="flex:1"><button onclick="this.parentElement.remove()" style="background:var(--rel);border:none;color:var(--re);width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';
 }
@@ -4085,7 +3908,7 @@ function buildRosterConfirmForm(m){
       +'<div id="rc-kids" style="display:flex;flex-direction:column;gap:6px">'+(m.kids||[]).map(rcKidRow).join('')+'</div>'
       +'<button class="btn-s" onclick="rcAddKid()">&#xFF0B; Add Child</button>';
   }
-  h+='<button class="ci-checkin-btn" onclick="rcSave(\''+m.id+'\')">&#x2713; Confirm &amp; Continue to Check-In</button></div>';
+  h+='<button class="ci-checkin-btn" onclick="rcSave('+jsAttr(m.id)+')">&#x2713; Confirm &amp; Continue to Check-In</button></div>';
   return h;
 }
 function rcSave(memberId){
@@ -4138,7 +3961,7 @@ function ciPromptSecondAdult(memberId){
   row.className='ci-check-item';
   row.style.gap='6px';
   row.innerHTML='<input class="ci-inline-input" id="ci-sec-name-input" placeholder="Second adult first &amp; last name" autofocus>'
-    +'<button onclick="ciSaveSecondAdult(\''+memberId+'\')" style="padding:6px 10px;background:var(--or);border:none;color:#fff;border-radius:7px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Save</button>';
+    +'<button onclick="ciSaveSecondAdult('+jsAttr(memberId)+')" style="padding:6px 10px;background:var(--or);border:none;color:#fff;border-radius:7px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Save</button>';
   btn.parentNode.replaceChild(row,btn);
   setTimeout(function(){var inp=document.getElementById('ci-sec-name-input');if(inp)inp.focus();},50);
 }
@@ -4181,7 +4004,7 @@ function ciConfirmNewKid(inputId){
   item.id=idx;
   item.setAttribute('onclick','ciToggle(\"'+idx+'\")');
 
-  item.innerHTML='<input type="checkbox" id="chk-'+idx+'" checked onchange="ciToggle(\''+idx+'\')">'+'<label for="chk-'+idx+'">'+name+' <span style="opacity:.5;font-size:11px">(new)</span></label>';
+  item.innerHTML='<input type="checkbox" id="chk-'+idx+'" checked onchange="ciToggle(\''+idx+'\')">'+'<label for="chk-'+idx+'">'+esc(name)+' <span style="opacity:.5;font-size:11px">(new)</span></label>';
   item.dataset.newKid=name;
   list.replaceChild(item,row);
 }
@@ -4278,43 +4101,43 @@ function commitCheckin(m,checkedAdults,checkedKids,newKids,passesUsed,purchased)
 
 function showGPModal(m,requested,rem,mode){gpMember=m;gpOver=requested;var toPurchase=mode==='purchase'?requested:requested-rem;var fromBal=mode==='purchase'?0:rem;var bd='<div class="gp-breakdown">';if(fromBal>0)bd+='<div class="gp-line"><span>From pass balance</span><span>'+fromBal+' pass'+(fromBal>1?'es':'')+'</span></div>';if(toPurchase>0)bd+='<div class="gp-line"><span>Purchase @ $'+GUEST_PRICE+' each</span><span>'+toPurchase+' pass'+(toPurchase>1?'es':'')+'</span></div>';bd+='<div class="gp-total"><span>Total</span><span>'+requested+' guests &middot; '+(toPurchase>0?'$'+(toPurchase*GUEST_PRICE)+' due':'no charge')+'</span></div></div>';var inner='<div class="gp-body"><div class="gp-icon">&#x1F3AB;</div>';if(mode==='purchase'){inner+='<div class="gp-headline">No Passes Remaining</div><div class="gp-detail">Purchase '+requested+' pass'+(requested>1?'es':'')+' at $'+GUEST_PRICE+' each?</div>'+bd+'<div class="gp-btns"><button class="gp-buy" onclick="gpPurchase('+requested+')">&#x1F4B3; Purchase &middot; $'+(toPurchase*GUEST_PRICE)+'</button><button class="gp-skip" onclick="gpSkip()">Check In Without Passes</button></div>';}else{inner+='<div class="gp-headline">Not Enough Passes</div><div class="gp-detail">'+rem+' remaining &mdash; use all + purchase '+toPurchase+' more?</div>'+bd+'<div class="gp-btns"><button class="gp-buy" onclick="gpBuyPartial('+fromBal+','+toPurchase+')">Use '+fromBal+' + Buy '+toPurchase+' &middot; $'+(toPurchase*GUEST_PRICE)+'</button><button class="gp-skip" onclick="gpSkip()">Check In Without Passes</button></div>';}inner+='</div>';document.getElementById('gp-inner').innerHTML=inner;document.getElementById('gp-overlay').classList.add('open');}
 function gpUseExisting(){closeGP();commitCheckin(gpMember,ciGuests,false);}
-function gpBuyPartial(fromBal,toPurchase){closeGP();var updated=Object.assign({},gpMember,{guestsUsed:(gpMember.guestsUsed||0)+fromBal});saveMember(updated);var v={id:uid(),memberId:gpMember.id,ts:new Date().toISOString(),adults:A.adults,children:A.children,guestPasses:fromBal+toPurchase,passesPurchased:toPurchase,whileUnpaid:false};saveVisit(v);ciGuests=0;closeMM();showToast('Checked in &middot; used '+fromBal+' + purchased '+toPurchase+' &middot; $'+(toPurchase*GUEST_PRICE)+' due','ok');setTimeout(function(){ciLastAlpha='';ciFirstAlpha='';switchTab('ci');renderCI();},1500);}
-function gpPurchase(count){closeGP();var v={id:uid(),memberId:gpMember.id,ts:new Date().toISOString(),adults:A.adults,children:A.children,guestPasses:count,passesPurchased:count,whileUnpaid:false};saveVisit(v);ciGuests=0;closeMM();showToast('Checked in &middot; '+count+' pass'+(count>1?'es':'')+' purchased &middot; $'+(count*GUEST_PRICE)+' due','ok');setTimeout(function(){ciLastAlpha='';ciFirstAlpha='';switchTab('ci');renderCI();},1500);}
-function gpSkip(){closeGP();commitCheckin(gpMember,0,false);showToast('Checked in &mdash; no passes recorded','warn');}
+function gpBuyPartial(fromBal,toPurchase){closeGP();var updated=Object.assign({},gpMember,{guestsUsed:(gpMember.guestsUsed||0)+fromBal});saveMember(updated);var v={id:uid(),memberId:gpMember.id,ts:new Date().toISOString(),adults:A.adults,children:A.children,guestPasses:fromBal+toPurchase,passesPurchased:toPurchase,whileUnpaid:false};saveVisit(v);ciGuests=0;closeMM();showToast('Checked in · used '+fromBal+' + purchased '+toPurchase+' · $'+(toPurchase*GUEST_PRICE)+' due','ok');setTimeout(function(){ciLastAlpha='';ciFirstAlpha='';switchTab('ci');renderCI();},1500);}
+function gpPurchase(count){closeGP();var v={id:uid(),memberId:gpMember.id,ts:new Date().toISOString(),adults:A.adults,children:A.children,guestPasses:count,passesPurchased:count,whileUnpaid:false};saveVisit(v);ciGuests=0;closeMM();showToast('Checked in · '+count+' pass'+(count>1?'es':'')+' purchased · $'+(count*GUEST_PRICE)+' due','ok');setTimeout(function(){ciLastAlpha='';ciFirstAlpha='';switchTab('ci');renderCI();},1500);}
+function gpSkip(){closeGP();commitCheckin(gpMember,0,false);showToast('Checked in — no passes recorded','warn');}
 function closeGP(){document.getElementById('gp-overlay').classList.remove('open');}
 
 function openEdit(id){closeMM();editingId=id;var m=id?members.find(function(x){return x.id===id;}):null;if(!m)m={};document.getElementById('ed-title').textContent=id?'Edit Member':'Add Member';var defAdults={Individual:1,Couples:2,Family:2,Board:2,Comp:1};
 document.getElementById('ed-body').innerHTML=
   '<div class="sec-lbl">Primary Member</div>'
-  +'<div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-first" value="'+(m.first||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-last" value="'+(m.last||'')+'" placeholder="Last"></div></div>'
-  +'<div class="fg"><label class="fl">Email</label><input class="fi" id="ef-email" type="email" value="'+(m.email||'')+'" placeholder="email@example.com"></div>'
-  +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-phone" type="tel" value="'+(m.phone||'')+'" placeholder="(336) 555-0000"></div>'
-  +'<div class="fg"><label class="fl">Street Address</label><input class="fi" id="ef-street" value="'+(m.street||m.address||'')+'" placeholder="123 Main St"></div>'
-  +'<div class="frow"><div class="fg"><label class="fl">City</label><input class="fi" id="ef-city" value="'+(m.city||'')+'" placeholder="Gibsonville"></div><div class="fg"><label class="fl">State</label><input class="fi" id="ef-state" value="'+(m.state||'NC')+'" placeholder="NC"></div></div>'
-  +'<div class="fg"><label class="fl">Zip Code</label><input class="fi" id="ef-zip" value="'+(m.zip||'')+'" placeholder="27249" style="max-width:140px"></div>'
-  +'<div class="fg"><label class="fl">Membership Type</label><select class="fs" id="ef-type" onchange="typeChanged()">'+CONFIG.membershipTypes.map(function(t){return'<option value="'+t.key+'"'+(m.type===t.key?' selected':'')+'>'+t.label+(t.requireSecond?' (2 adults required)':t.maxAdults>1&&t.allowChildren?' (adults + children)':t.adults===1&&!t.allowChildren?' (1 adult)':t.maxAdults===2&&!t.allowChildren?' (2 adults)':'')+' &mdash; '+t.guestPasses+' passes'+'</option>';}).join('')+'</select></div>'
-  +'<div class="fg"><label class="fl">Payment Status</label><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;padding:11px 13px;border:2px solid var(--sand2);border-radius:10px;background:var(--sand);font-size:16px;color:var(--tx)" id="status-display">'+({paid:'Paid',pending:'Pending',unpaid:'Unpaid',frozen:'Frozen',approved:'Approved',resigned:'Resigned',terminated:'Terminated'}[m.status||'paid']||'Paid')+'</div><input type="hidden" id="ef-status" value="'+(m.status||'paid')+'"><button onclick="changePaymentStatus()" style="padding:11px 13px;background:var(--bl);border:none;color:#fff;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;white-space:nowrap">&#x1F511; Change</button></div></div>'
+  +'<div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-first" value="'+esc(m.first||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-last" value="'+esc(m.last||'')+'" placeholder="Last"></div></div>'
+  +'<div class="fg"><label class="fl">Email</label><input class="fi" id="ef-email" type="email" value="'+esc(m.email||'')+'" placeholder="email@example.com"></div>'
+  +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-phone" type="tel" value="'+esc(m.phone||'')+'" placeholder="(336) 555-0000"></div>'
+  +'<div class="fg"><label class="fl">Street Address</label><input class="fi" id="ef-street" value="'+esc(m.street||m.address||'')+'" placeholder="123 Main St"></div>'
+  +'<div class="frow"><div class="fg"><label class="fl">City</label><input class="fi" id="ef-city" value="'+esc(m.city||'')+'" placeholder="Gibsonville"></div><div class="fg"><label class="fl">State</label><input class="fi" id="ef-state" value="'+esc(m.state||'NC')+'" placeholder="NC"></div></div>'
+  +'<div class="fg"><label class="fl">Zip Code</label><input class="fi" id="ef-zip" value="'+esc(m.zip||'')+'" placeholder="27249" style="max-width:140px"></div>'
+  +'<div class="fg"><label class="fl">Membership Type</label><select class="fs" id="ef-type" onchange="typeChanged()">'+CONFIG.membershipTypes.map(function(t){return'<option value="'+esc(t.key)+'"'+(m.type===t.key?' selected':'')+'>'+esc(t.label)+(t.requireSecond?' (2 adults required)':t.maxAdults>1&&t.allowChildren?' (adults + children)':t.adults===1&&!t.allowChildren?' (1 adult)':t.maxAdults===2&&!t.allowChildren?' (2 adults)':'')+' &mdash; '+t.guestPasses+' passes'+'</option>';}).join('')+'</select></div>'
+  +'<div class="fg"><label class="fl">Payment Status</label><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;padding:11px 13px;border:2px solid var(--sand2);border-radius:10px;background:var(--sand);font-size:16px;color:var(--tx)" id="status-display">'+({paid:'Paid',pending:'Pending',unpaid:'Unpaid',frozen:'Frozen',approved:'Approved',resigned:'Resigned',terminated:'Terminated'}[m.status||'paid']||'Paid')+'</div><input type="hidden" id="ef-status" value="'+esc(m.status||'paid')+'"><button onclick="changePaymentStatus()" style="padding:11px 13px;background:var(--bl);border:none;color:#fff;border-radius:10px;font-size:13px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;white-space:nowrap">&#x1F511; Change</button></div></div>'
   +'<div class="sec-lbl">Guest Passes</div>'
-  +'<div class="frow"><div class="fg"><label class="fl">Used</label><input class="fi" id="ef-gused" type="number" min="0" value="'+(m.guestsUsed||0)+'"></div><div class="fg"><label class="fl">Total Allotted</label><input class="fi" id="ef-gtotal" type="number" min="0" value="'+(m.guestsTotal!==undefined?m.guestsTotal:GUEST_PASSES[m.type||'Individual'])+'"></div></div>'
+  +'<div class="frow"><div class="fg"><label class="fl">Used</label><input class="fi" id="ef-gused" type="number" min="0" value="'+esc(m.guestsUsed||0)+'"></div><div class="fg"><label class="fl">Total Allotted</label><input class="fi" id="ef-gtotal" type="number" min="0" value="'+esc(m.guestsTotal!==undefined?m.guestsTotal:GUEST_PASSES[m.type||'Individual'])+'"></div></div>'
   +'<div class="sec-lbl">Household Roster</div>'
-  +'<div class="frow"><div class="fg"><label class="fl">Adults</label><input class="fi" id="ef-adults" type="number" min="1" max="2" value="'+(m.adults!==undefined?m.adults:(defAdults[m.type||'Individual']||1))+'" oninput="adultsChanged()"></div></div>'
-  +'<div id="sec-name-row" style="display:none;flex-direction:column;gap:10px"><div class="sec-lbl" style="font-size:10px;margin-top:2px">Secondary Member</div><div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-sec-first" value="'+(m.secFirst||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-sec-last" value="'+(m.secLast||'')+'" placeholder="Last"></div></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-sec-phone" type="tel" value="'+(m.secPhone||'')+'" placeholder="(336) 555-0000"></div><div class="fg"><label class="fl">Email</label><input class="fi" id="ef-sec-email" type="email" value="'+(m.secEmail||'')+'" placeholder="email@example.com"></div></div>'
-  +'<div class="fg"><label class="fl">Children\'s Names</label><div id="kids-list" style="display:flex;flex-direction:column;gap:6px">'+((m.kids&&m.kids.length?m.kids:['']).map(function(k){return'<div style="display:flex;gap:6px;align-items:center"><input class="fi kid-input" value="'+k+'" placeholder="Child first name" style="flex:1"><button onclick="removeKid(this)" style="background:var(--rel);border:none;color:var(--re);width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';}).join(''))+'</div><button onclick="addKid()" class="btn-s" style="margin-top:4px">&#xFF0B; Add Child</button></div>'
+  +'<div class="frow"><div class="fg"><label class="fl">Adults</label><input class="fi" id="ef-adults" type="number" min="1" max="2" value="'+esc(m.adults!==undefined?m.adults:(defAdults[m.type||'Individual']||1))+'" oninput="adultsChanged()"></div></div>'
+  +'<div id="sec-name-row" style="display:none;flex-direction:column;gap:10px"><div class="sec-lbl" style="font-size:10px;margin-top:2px">Secondary Member</div><div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-sec-first" value="'+esc(m.secFirst||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-sec-last" value="'+esc(m.secLast||'')+'" placeholder="Last"></div></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-sec-phone" type="tel" value="'+esc(m.secPhone||'')+'" placeholder="(336) 555-0000"></div><div class="fg"><label class="fl">Email</label><input class="fi" id="ef-sec-email" type="email" value="'+esc(m.secEmail||'')+'" placeholder="email@example.com"></div></div>'
+  +'<div class="fg"><label class="fl">Children\'s Names</label><div id="kids-list" style="display:flex;flex-direction:column;gap:6px">'+((m.kids&&m.kids.length?m.kids:['']).map(function(k){return'<div style="display:flex;gap:6px;align-items:center"><input class="fi kid-input" value="'+esc(k)+'" placeholder="Child first name" style="flex:1"><button onclick="removeKid(this)" style="background:var(--rel);border:none;color:var(--re);width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';}).join(''))+'</div><button onclick="addKid()" class="btn-s" style="margin-top:4px">&#xFF0B; Add Child</button></div>'
   +'<div class="sec-lbl">Notes</div>'
-  +'<div class="fg"><textarea class="fi" id="ef-notes" rows="3" placeholder="Internal notes..." style="resize:vertical">'+(m.notes||'')+'</textarea></div>'
+  +'<div class="fg"><textarea class="fi" id="ef-notes" rows="3" placeholder="Internal notes..." style="resize:vertical">'+esc(m.notes||'')+'</textarea></div>'
   +'<div class="sec-lbl">Nanny / Authorized Non-Household Member</div>'
   +'<div class="fg" style="flex-direction:row;align-items:center;gap:10px;justify-content:space-between"><label class="fl" style="margin:0">Enable Nanny Add-On</label><label class="toggle-wrap"><input type="checkbox" id="ef-nanny-enabled" onchange="toggleNanny()"'+(m.nannyEnabled?' checked':'')+' ><span class="toggle-slider"></span></label></div>'
   +'<div id="nanny-fields" style="display:'+(m.nannyEnabled?'flex':'none')+';flex-direction:column;gap:10px">'
-  +'<div class="fg"><label class="fl">Nanny Full Name</label><input class="fi" id="ef-nanny-name" value="'+(m.nannyName||'')+'" placeholder="First Last"></div>'
-  +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-nanny-phone" type="tel" value="'+(m.nannyPhone||'')+'" placeholder="(336) 555-0000"></div>'
-  +'<div class="fg"><label class="fl">Street Address</label><input class="fi" id="ef-nanny-street" value="'+(m.nannyStreet||'')+'" placeholder="123 Main St"></div>'
-  +'<div class="frow"><div class="fg"><label class="fl">City</label><input class="fi" id="ef-nanny-city" value="'+(m.nannyCity||'')+'" placeholder="Gibsonville"></div><div class="fg"><label class="fl">State</label><input class="fi" id="ef-nanny-state" value="'+(m.nannyState||'NC')+'" placeholder="NC"></div></div>'
-  +'<div class="fg"><label class="fl">Zip Code</label><input class="fi" id="ef-nanny-zip" value="'+(m.nannyZip||'')+'" placeholder="27249" style="max-width:140px"></div>'
-  +'<div class="fg"><label class="fl">Date of Birth</label><input class="fi" id="ef-nanny-dob" type="date" value="'+(m.nannyDob||'')+'"></div>'
+  +'<div class="fg"><label class="fl">Nanny Full Name</label><input class="fi" id="ef-nanny-name" value="'+esc(m.nannyName||'')+'" placeholder="First Last"></div>'
+  +'<div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-nanny-phone" type="tel" value="'+esc(m.nannyPhone||'')+'" placeholder="(336) 555-0000"></div>'
+  +'<div class="fg"><label class="fl">Street Address</label><input class="fi" id="ef-nanny-street" value="'+esc(m.nannyStreet||'')+'" placeholder="123 Main St"></div>'
+  +'<div class="frow"><div class="fg"><label class="fl">City</label><input class="fi" id="ef-nanny-city" value="'+esc(m.nannyCity||'')+'" placeholder="Gibsonville"></div><div class="fg"><label class="fl">State</label><input class="fi" id="ef-nanny-state" value="'+esc(m.nannyState||'NC')+'" placeholder="NC"></div></div>'
+  +'<div class="fg"><label class="fl">Zip Code</label><input class="fi" id="ef-nanny-zip" value="'+esc(m.nannyZip||'')+'" placeholder="27249" style="max-width:140px"></div>'
+  +'<div class="fg"><label class="fl">Date of Birth</label><input class="fi" id="ef-nanny-dob" type="date" value="'+esc(m.nannyDob||'')+'"></div>'
   +'</div>'
   +'<div id="crm-section-placeholder"></div>'
   +'<button class="btn-p" onclick="commitEdit()">&#x1F4BE; Save Member</button>'
-  +(id?'<button class="btn-d" onclick="confirmDelete(\''+id+'\')">&#x1F5D1; Delete Member</button>':'');
+  +(id?'<button class="btn-d" onclick="confirmDelete('+jsAttr(id)+')">&#x1F5D1; Delete Member</button>':'');
 document.getElementById('ed-overlay').classList.add('open');
   updateSecVisibility();
   // Inject CRM section if editing existing member
@@ -4362,7 +4185,7 @@ function confirmDelete(id){
   var bar=document.createElement('div');
   bar.id='delete-confirm-bar';
   bar.style.cssText='background:var(--rel);border:2px solid var(--re);border-radius:var(--r-sm);padding:12px 14px;margin-top:8px';
-  bar.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--re);margin-bottom:10px">🗑 Delete '+m.first+' '+m.last+'? This cannot be undone.</div>'
+  bar.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--re);margin-bottom:10px">🗑 Delete '+esc(m.first)+' '+esc(m.last)+'? This cannot be undone.</div>'
     +'<div style="display:flex;gap:8px">'
     +'<button onclick="cancelDelete()" style="flex:1;padding:11px;background:#fff;border:1.5px solid var(--sand2);border-radius:9px;font-size:13px;font-weight:700;color:var(--mu);font-family:-apple-system,sans-serif;cursor:pointer">Cancel</button>'
     +'<button onclick="executePendingDelete();" style="flex:1;padding:11px;background:var(--re);border:none;border-radius:9px;font-size:13px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif;cursor:pointer">🗑 Yes, Delete Member</button>'
@@ -4507,13 +4330,13 @@ function renderRep(){
     var sortedToday=todayV.slice().sort(function(a,b){return new Date(b.ts)-new Date(a.ts);});
     sortedToday.forEach(function(v){
       var m=members.find(function(x){return x.id===v.memberId;});
-      var mName=m?m.last+', '+m.first:'Unknown Member';
+      var mName=m?esc(m.last)+', '+esc(m.first):'Unknown Member';
       var statusColor=m?(m.status==='paid'?'#22c55e':'#ef4444'):'#6b7280';
       var time=new Date(v.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
       var who=[];
       if(v.checkedAdults&&v.checkedAdults.length) who=who.concat(v.checkedAdults);
       if(v.checkedKids&&v.checkedKids.length) who=who.concat(v.checkedKids);
-      var rStr=who.length?who.join(', '):(v.adults||0)+' adult'+(v.adults!==1?'s':'')+(v.children?' + '+v.children+' child'+(v.children!==1?'ren':''):'');
+      var rStr=who.length?esc(who.join(', ')):(v.adults||0)+' adult'+(v.adults!==1?'s':'')+(v.children?' + '+v.children+' child'+(v.children!==1?'ren':''):'');
       var tags='';
       if(v.selfCheckin) tags+='<span style="font-size:9px;font-weight:700;background:var(--pul);color:var(--pu);border-radius:6px;padding:1px 5px;margin-left:4px">SELF</span>';
       if(v.guestPasses) tags+='<span style="font-size:9px;font-weight:700;background:var(--aml);color:var(--am);border-radius:6px;padding:1px 5px;margin-left:4px">'+v.guestPasses+' guest'+(v.guestPasses>1?'s':'')+'</span>';
@@ -4630,8 +4453,8 @@ function renderRep(){
     html+='<div style="display:flex;align-items:center;gap:8px;background:'+(i===0?'#fff8f0':'var(--sand)')+';border-radius:var(--r-sm);padding:8px 10px;'+(i===0?'border:1.5px solid #FA4616':'')+'">'
       +'<div style="font-size:16px;flex-shrink:0">'+medals[i]+'</div>'
       +'<div style="flex:1;min-width:0">'
-      +'<div style="font-size:13px;font-weight:700;color:var(--bld);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+mem.last+', '+mem.first+'</div>'
-      +'<div style="font-size:10px;color:var(--mu);margin-top:1px">'+mem.type+'</div>'
+      +'<div style="font-size:13px;font-weight:700;color:var(--bld);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(mem.last)+', '+esc(mem.first)+'</div>'
+      +'<div style="font-size:10px;color:var(--mu);margin-top:1px">'+esc(mem.type)+'</div>'
       +'</div>'
       +'<div style="text-align:right;flex-shrink:0">'
       +'<div style="font-size:14px;font-weight:800;color:'+(i===0?'#FA4616':'var(--bld)')+'">'+v+'</div>'
@@ -4991,7 +4814,7 @@ function parseCSV(text){
     cols.push(cur.trim());
     return cols;
   }
-  var lines=text.trim().split('\n');if(lines.length<2){showToast('CSV appears empty','err');return;}var headers=parseRow(lines[0]).map(function(h){return h.replace(/"/g,'').trim().toLowerCase();});var idx=function(names){for(var i=0;i<names.length;i++){var j=headers.indexOf(names[i]);if(j>=0)return j;}return -1;};var col={last:idx(['last','last name']),first:idx(['first','first name']),type:idx(['type','membership type']),status:idx(['status']),adults:idx(['adults']),kids:idx(['kids','kids names','children names']),gused:idx(['passes used','used']),gtotal:idx(['passes total','total']),email:idx(['email']),phone:idx(['phone']),street:idx(['street','street address']),city:idx(['city']),state:idx(['state']),zip:idx(['zip','zip code'])};if(col.last<0||col.first<0){showToast('CSV must have Last and First columns','err');return;}var parsed=[];for(var i=1;i<lines.length;i++){var row=splitCSVRow(lines[i]);if(!row.length||!row[col.last])continue;var type=col.type>=0?row[col.type]:'Family';if(!GUEST_PASSES.hasOwnProperty(type))type='Family';var status=col.status>=0?row[col.status].toLowerCase():'paid';if(['paid','approved','unpaid','frozen','resigned','terminated'].indexOf(status)<0)status='paid';var gtotal=col.gtotal>=0?parseInt(row[col.gtotal]):GUEST_PASSES[type];if(isNaN(gtotal))gtotal=GUEST_PASSES[type];var kidsRaw=col.kids>=0?row[col.kids]:'';var kids=kidsRaw?kidsRaw.split(';').map(function(k){return k.trim();}).filter(Boolean):[];parsed.push({id:uid(),last:(col.last>=0?row[col.last]:'').trim(),first:(col.first>=0?row[col.first]:'').trim(),type:type,status:status,adults:col.adults>=0?(parseInt(row[col.adults])||1):1,kids:kids,children:kids.length,guestsUsed:col.gused>=0?(parseInt(row[col.gused])||0):0,guestsTotal:gtotal,email:(col.email>=0?row[col.email]:'').trim(),phone:(col.phone>=0?row[col.phone]:'').trim(),street:(col.street>=0?row[col.street]:'').trim(),city:(col.city>=0?row[col.city]:'').trim(),state:(col.state>=0?row[col.state]:'NC').trim(),zip:(col.zip>=0?row[col.zip]:'').trim()});}csvParsed=parsed;var prev='<div class="csv-preview"><table><tr><th>Last</th><th>First</th><th>Type</th><th>Status</th><th>Adults</th><th>Kids</th></tr>'+parsed.slice(0,10).map(function(m){return'<tr><td>'+m.last+'</td><td>'+m.first+'</td><td>'+m.type+'</td><td>'+m.status+'</td><td>'+m.adults+'</td><td>'+m.kids.join(', ')+'</td></tr>';}).join('')+(parsed.length>10?'<tr><td colspan="6" style="color:var(--mu);text-align:center">...and '+(parsed.length-10)+' more</td></tr>':'')+'</table></div>';document.getElementById('csv-preview').innerHTML=prev;document.getElementById('csv-actions').innerHTML='<p style="font-size:13px;color:var(--mu);margin-top:8px">'+parsed.length+' members found.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button class="btn-p" onclick="importCSVMerge()">&#xFF0B; Merge with Existing</button><button class="btn-o" onclick="importCSVReplace()">&#x1F504; Replace All Members</button></div>';}
+  var lines=text.trim().split('\n');if(lines.length<2){showToast('CSV appears empty','err');return;}var headers=parseRow(lines[0]).map(function(h){return h.replace(/"/g,'').trim().toLowerCase();});var idx=function(names){for(var i=0;i<names.length;i++){var j=headers.indexOf(names[i]);if(j>=0)return j;}return -1;};var col={last:idx(['last','last name']),first:idx(['first','first name']),type:idx(['type','membership type']),status:idx(['status']),adults:idx(['adults']),kids:idx(['kids','kids names','children names']),gused:idx(['passes used','used']),gtotal:idx(['passes total','total']),email:idx(['email']),phone:idx(['phone']),street:idx(['street','street address']),city:idx(['city']),state:idx(['state']),zip:idx(['zip','zip code'])};if(col.last<0||col.first<0){showToast('CSV must have Last and First columns','err');return;}var parsed=[];for(var i=1;i<lines.length;i++){var row=splitCSVRow(lines[i]);if(!row.length||!row[col.last])continue;var type=col.type>=0?row[col.type]:'Family';if(!GUEST_PASSES.hasOwnProperty(type))type='Family';var status=col.status>=0?row[col.status].toLowerCase():'paid';if(['paid','approved','unpaid','frozen','resigned','terminated'].indexOf(status)<0)status='paid';var gtotal=col.gtotal>=0?parseInt(row[col.gtotal]):GUEST_PASSES[type];if(isNaN(gtotal))gtotal=GUEST_PASSES[type];var kidsRaw=col.kids>=0?row[col.kids]:'';var kids=kidsRaw?kidsRaw.split(';').map(function(k){return k.trim();}).filter(Boolean):[];parsed.push({id:uid(),last:(col.last>=0?row[col.last]:'').trim(),first:(col.first>=0?row[col.first]:'').trim(),type:type,status:status,adults:col.adults>=0?(parseInt(row[col.adults])||1):1,kids:kids,children:kids.length,guestsUsed:col.gused>=0?(parseInt(row[col.gused])||0):0,guestsTotal:gtotal,email:(col.email>=0?row[col.email]:'').trim(),phone:(col.phone>=0?row[col.phone]:'').trim(),street:(col.street>=0?row[col.street]:'').trim(),city:(col.city>=0?row[col.city]:'').trim(),state:(col.state>=0?row[col.state]:'NC').trim(),zip:(col.zip>=0?row[col.zip]:'').trim()});}csvParsed=parsed;var prev='<div class="csv-preview"><table><tr><th>Last</th><th>First</th><th>Type</th><th>Status</th><th>Adults</th><th>Kids</th></tr>'+parsed.slice(0,10).map(function(m){return'<tr><td>'+esc(m.last)+'</td><td>'+esc(m.first)+'</td><td>'+esc(m.type)+'</td><td>'+esc(m.status)+'</td><td>'+m.adults+'</td><td>'+esc((m.kids||[]).join(', '))+'</td></tr>';}).join('')+(parsed.length>10?'<tr><td colspan="6" style="color:var(--mu);text-align:center">...and '+(parsed.length-10)+' more</td></tr>':'')+'</table></div>';document.getElementById('csv-preview').innerHTML=prev;document.getElementById('csv-actions').innerHTML='<p style="font-size:13px;color:var(--mu);margin-top:8px">'+parsed.length+' members found.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><button class="btn-p" onclick="importCSVMerge()">&#xFF0B; Merge with Existing</button><button class="btn-o" onclick="importCSVReplace()">&#x1F504; Replace All Members</button></div>';}
 function importCSVMerge(){if(!csvParsed.length){showToast('No data','warn');return;}var added=0,updated=0;csvParsed.forEach(function(nm){var ex=members.find(function(m){return m.last.toLowerCase()===nm.last.toLowerCase()&&m.first.toLowerCase()===nm.first.toLowerCase();});if(ex){var merged=Object.assign({},ex,nm,{id:ex.id});saveMember(merged);updated++;}else{saveMember(nm);added++;}});if(!fbReady){lSet('gsc_members',members);renderAll();}closeCSV();showToast('Imported: '+added+' added, '+updated+' updated','ok');}
 function importCSVReplace(){if(!csvParsed.length){showToast('No data','warn');return;}if(!confirm('Replace all existing members? Visit history is kept.'))return;// Delete existing members from Firebase first
 if(fbReady&&window._delMemberFB){members.forEach(function(m){window._delMemberFB(m.id);});}// Save new ones
@@ -5003,7 +4826,7 @@ function openSettings(){
   var typesHTML=CONFIG.membershipTypes.map(function(t,i){
     return '<div style="background:var(--sand);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--sand2)">'
       +'<div style="display:flex;align-items:center;gap:8px;justify-content:space-between">'
-      +'<input class="fi cfg-type-label" data-idx="'+i+'" value="'+t.label+'" style="flex:1;font-weight:700" placeholder="Type name">'
+      +'<input class="fi cfg-type-label" data-idx="'+i+'" value="'+esc(t.label)+'" style="flex:1;font-weight:700" placeholder="Type name">'
       +'<button onclick="removeMemberType('+i+')" style="background:var(--rel);border:none;color:var(--re);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:14px;flex-shrink:0">&#x2715;</button>'
       +'</div>'
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
@@ -5032,19 +4855,19 @@ function openSettings(){
     +'<div class="st-sec-hdr">&#x1F4CA; Capacity Limits</div>'
     +'<p class="fnote">Maximum memberships and total people tracked in the Reports KPIs. Update to match your current bylaws.</p>'
     +'<div class="fg"><label class="fl">Household Cap (max memberships)</label>'
-    +'<input class="fi" id="cfg-max-memberships" type="number" min="1" value="'+(CONFIG.maxMemberships||250)+'"></div>'
+    +'<input class="fi" id="cfg-max-memberships" type="number" min="1" value="'+esc(CONFIG.maxMemberships||250)+'"></div>'
     +'<div class="fg"><label class="fl">Total Member Cap (max individuals)</label>'
-    +'<input class="fi" id="cfg-max-people" type="number" min="1" value="'+(CONFIG.maxPeople||600)+'"></div>'
+    +'<input class="fi" id="cfg-max-people" type="number" min="1" value="'+esc(CONFIG.maxPeople||600)+'"></div>'
     +'<button class="btn-p" onclick="saveCapacityLimits()">&#x1F4BE; Save Limits</button>'
     +'</div>'
 
     // ── SECTION: Membership Types ──────────────────────────────────
     +'<div class="st-section">'
     +'<div class="st-sec-hdr">&#x1F3CA; Membership Types &amp; Passes</div>'
-    +'<div class="fg"><label class="fl">Guest Pass Price ($)</label><input class="fi" id="cfg-price" type="number" min="0" step="0.50" value="'+CONFIG.guestPrice+'"></div>'
-    +'<div class="fg"><label class="fl">Unpaid Grace Days</label><input class="fi" id="cfg-grace" type="number" min="1" max="14" value="'+(CONFIG.graceDays||3)+'"></div>'
-    +'<div class="fg"><label class="fl">Club Name</label><input class="fi" id="cfg-clubname" value="'+CONFIG.clubName+'"></div>'
-    +'<div class="fg"><label class="fl">Notification Email</label><input class="fi" id="cfg-email" type="email" value="'+CONFIG.notifyEmail+'"></div>'
+    +'<div class="fg"><label class="fl">Guest Pass Price ($)</label><input class="fi" id="cfg-price" type="number" min="0" step="0.50" value="'+esc(CONFIG.guestPrice)+'"></div>'
+    +'<div class="fg"><label class="fl">Unpaid Grace Days</label><input class="fi" id="cfg-grace" type="number" min="1" max="14" value="'+esc(CONFIG.graceDays||3)+'"></div>'
+    +'<div class="fg"><label class="fl">Club Name</label><input class="fi" id="cfg-clubname" value="'+esc(CONFIG.clubName)+'"></div>'
+    +'<div class="fg"><label class="fl">Notification Email</label><input class="fi" id="cfg-email" type="email" value="'+esc(CONFIG.notifyEmail)+'"></div>'
     +'<div class="st-sec-subhdr">Membership Types</div>'
     +'<div id="cfg-types-list" style="display:flex;flex-direction:column;gap:8px">'+typesHTML+'</div>'
     +'<button onclick="addMemberType()" class="btn-s" style="margin-top:6px">&#xFF0B; Add Type</button>'
@@ -5235,7 +5058,7 @@ function addMemberNote(memberId){
       list.innerHTML=history.slice().sort(function(a,b){return b.ts-a.ts;}).map(function(n){
         return'<div class="note-item '+(n.showAtCheckin?'visible':'')+'">'
           +'<div class="note-ts">'+new Date(n.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' '+new Date(n.ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</div>'
-          +'<div class="note-body">'+n.text+'</div>'
+          +'<div class="note-body">'+esc(n.text)+'</div>'
           +'<span class="note-tag '+(n.showAtCheckin?'visible':'internal')+'">'+(n.showAtCheckin?'Visible at check-in':'Internal')+'</span>'
           +'</div>';
       }).join('');
@@ -5348,10 +5171,10 @@ function renderIncidents(){
   var html='<div style="display:flex;flex-direction:column;gap:10px;padding:12px">';
   incidents.forEach(function(inc){
     var sevClass=inc.severity==='High'?'severity-high':inc.severity==='Medium'?'severity-med':'severity-low';
-    html+='<div class="inc-card '+sevClass+'" onclick="viewIncident(&quot;'+inc.id+'&quot;)">'
-      +'<div class="inc-type">'+inc.type+' &nbsp;&#x2022;&nbsp; '+inc.severity+' severity'+(inc.followupRequired?'':'')+' &nbsp;&#x2022;&nbsp; '+new Date(inc.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
-      +'<div class="inc-desc">'+inc.description.substring(0,80)+(inc.description.length>80?'...':'')+'</div>'
-      +'<div class="inc-meta">Reported by: '+inc.reportedBy+(inc.membersInvolved?' &nbsp;&#x2022;&nbsp; '+inc.membersInvolved:'')+'</div>'
+    html+='<div class="inc-card '+sevClass+'" onclick="viewIncident('+jsAttr(inc.id)+')">'
+      +'<div class="inc-type">'+esc(inc.type)+' &nbsp;&#x2022;&nbsp; '+esc(inc.severity)+' severity'+(inc.followupRequired?'':'')+' &nbsp;&#x2022;&nbsp; '+new Date(inc.ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</div>'
+      +'<div class="inc-desc">'+esc(inc.description.substring(0,80))+(inc.description.length>80?'...':'')+'</div>'
+      +'<div class="inc-meta">Reported by: '+esc(inc.reportedBy)+(inc.membersInvolved?' &nbsp;&#x2022;&nbsp; '+esc(inc.membersInvolved):'')+'</div>'
       +(inc.followupRequired?'<span class="inc-followup">Follow-up required</span>':'')
       +'</div>';
   });
@@ -5388,21 +5211,21 @@ function buildIncidentForm(inc){
     +types.map(function(t){return'<option'+(inc&&inc.type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select></div>';
   html+='<div class="fg"><label class="fl">Severity</label><select class="fs" id="inc-sev" '+readonly+' style="'+roAttr+'">'
     +severities.map(function(s){return'<option'+(inc&&inc.severity===s?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>';
-  html+='<div class="fg"><label class="fl">Description</label><textarea class="fi" id="inc-desc" rows="3" style="resize:vertical" '+readonly+'>'+(inc?inc.description:'')+'</textarea></div>';
-  html+='<div class="fg"><label class="fl">Members / Guests Involved</label><input class="fi" id="inc-members" value="'+(inc?inc.membersInvolved||'':'') +'" placeholder="Names of anyone involved" '+readonly+'></div>';
-  html+='<div class="fg"><label class="fl">Reported By</label><input class="fi" id="inc-reporter" value="'+(inc?inc.reportedBy||'':'')+'" placeholder="Guard or staff name" '+readonly+'></div>';
-  html+='<div class="fg"><label class="fl">Action Taken</label><textarea class="fi" id="inc-action" rows="2" style="resize:vertical" '+readonly+'>'+(inc?inc.actionTaken||'':'')+'</textarea></div>';
+  html+='<div class="fg"><label class="fl">Description</label><textarea class="fi" id="inc-desc" rows="3" style="resize:vertical" '+readonly+'>'+(inc?esc(inc.description):'')+'</textarea></div>';
+  html+='<div class="fg"><label class="fl">Members / Guests Involved</label><input class="fi" id="inc-members" value="'+(inc?esc(inc.membersInvolved||''):'') +'" placeholder="Names of anyone involved" '+readonly+'></div>';
+  html+='<div class="fg"><label class="fl">Reported By</label><input class="fi" id="inc-reporter" value="'+(inc?esc(inc.reportedBy||''):'')+'" placeholder="Guard or staff name" '+readonly+'></div>';
+  html+='<div class="fg"><label class="fl">Action Taken</label><textarea class="fi" id="inc-action" rows="2" style="resize:vertical" '+readonly+'>'+(inc?esc(inc.actionTaken||''):'')+'</textarea></div>';
   html+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);cursor:pointer">'
     +'<input type="checkbox" id="inc-followup" style="width:18px;height:18px;accent-color:var(--re)"'+(inc&&inc.followupRequired?' checked':'')+(inc?' disabled':'')+'> Follow-up required</label>';
   if(inc&&inc.followupNotes){
-    html+='<div class="fg"><label class="fl">Follow-up Notes (Admin)</label><div style="background:var(--sand);border-radius:9px;padding:10px;font-size:13px;color:var(--tx)">'+inc.followupNotes+'</div></div>';
+    html+='<div class="fg"><label class="fl">Follow-up Notes (Admin)</label><div style="background:var(--sand);border-radius:9px;padding:10px;font-size:13px;color:var(--tx)">'+esc(inc.followupNotes)+'</div></div>';
   }
   // Admin follow-up notes field (only when viewing existing incident)
   if(inc){
     html+='<div class="fg"><label class="fl">Add Follow-up Note (Admin)</label><textarea class="fi" id="inc-followup-note" rows="2" style="resize:vertical" placeholder="Admin notes..."></textarea></div>';
     html+='<div style="display:flex;gap:8px;margin-top:4px">';
-    html+='<button class="btn-p" style="flex:1" onclick="saveFollowupNote(&quot;'+inc.id+'&quot;)">Save Note</button>';
-    html+='<button style="flex:1;padding:11px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer" onclick="exportIncidentPDF(&quot;'+inc.id+'&quot;)">&#x1F4C4; Export PDF</button>';
+    html+='<button class="btn-p" style="flex:1" onclick="saveFollowupNote('+jsAttr(inc.id)+')">Save Note</button>';
+    html+='<button style="flex:1;padding:11px;background:var(--bl);border:none;color:#fff;border-radius:9px;font-size:13px;font-weight:700;font-family:-apple-system,sans-serif;cursor:pointer" onclick="exportIncidentPDF('+jsAttr(inc.id)+')">&#x1F4C4; Export PDF</button>';
     html+='</div>';
   } else {
     html+='<button class="btn-p" onclick="submitIncident()">&#x26A0;&#xFE0F; Submit Incident Report</button>';
@@ -5507,15 +5330,15 @@ function showUserManagementUI(users){
       var perms=u.permissions||DEFAULT_PERMISSIONS.board;
       html+='<div style="background:var(--sand);border-radius:10px;padding:12px;border:1px solid var(--sand2)">'
         +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'
-        +'<div><div style="font-weight:700;font-size:14px">'+u.displayName+'</div>'
-        +'<div style="font-size:11px;color:var(--mu)">@'+u.username+' &middot; '+u.roleLabel+'</div></div>'
-        +'<button onclick="deleteStaffUser(&quot;'+u.id+'&quot;)" style="background:var(--rel);border:none;color:var(--re);padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Remove</button>'
+        +'<div><div style="font-weight:700;font-size:14px">'+esc(u.displayName)+'</div>'
+        +'<div style="font-size:11px;color:var(--mu)">@'+esc(u.username)+' &middot; '+esc(u.roleLabel)+'</div></div>'
+        +'<button onclick="deleteStaffUser('+jsAttr(u.id)+')" style="background:var(--rel);border:none;color:var(--re);padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer">Remove</button>'
         +'</div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'+PERMS.map(function(p){
           return'<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx);cursor:pointer">'
-            +'<input type="checkbox" data-uid="'+u.id+'" data-perm="'+p.key+'" onchange="updateUserPerm(this)"'+(perms[p.key]?' checked':'')+' style="accent-color:var(--or)"> '+p.label+'</label>';
+            +'<input type="checkbox" data-uid="'+esc(u.id)+'" data-perm="'+p.key+'" onchange="updateUserPerm(this)"'+(perms[p.key]?' checked':'')+' style="accent-color:var(--or)"> '+p.label+'</label>';
         }).join('')+'</div>'
-        +'<button data-uid="'+u.id+'" data-name="'+u.displayName+'" onclick="resetUserPassword(this.dataset.uid,this.dataset.name)" style="margin-top:8px;background:var(--bll);border:none;color:var(--bl);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;width:100%">Reset Password</button>'
+        +'<button data-uid="'+esc(u.id)+'" data-name="'+esc(u.displayName)+'" onclick="resetUserPassword(this.dataset.uid,this.dataset.name)" style="margin-top:8px;background:var(--bll);border:none;color:var(--bl);padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;width:100%">Reset Password</button>'
         +'</div>';
     });
   } else {
@@ -5661,7 +5484,7 @@ function verifySciSetupCode(){
 function renderSciCreatePin(m){
   sciPin='';
   var html='<div style="text-align:center">'
-    +'<div style="font-size:20px;font-weight:800;color:var(--bld);margin-bottom:4px">Hi, '+m.first+'!</div>'
+    +'<div style="font-size:20px;font-weight:800;color:var(--bld);margin-bottom:4px">Hi, '+esc(m.first)+'!</div>'
     +'<div style="font-size:14px;color:var(--mu);margin-bottom:20px">Create a 6-digit PIN for future check-ins</div>'
     +'<div class="sci-dots" id="sci-create-dots">'
     +[0,1,2,3,4,5].map(function(){return'<div class="sci-dot"></div>';}).join('')
@@ -5732,7 +5555,7 @@ function renderSciPinEntry(){
     }).join('')
     +'</div>'
     +'<div id="sci-pin-err" style="color:var(--re);font-size:13px;font-weight:600;text-align:center;min-height:18px"></div>'
-    +'<button onclick="sciForgetDevice()" style="margin-top:12px;background:none;border:none;color:var(--mu);font-size:12px;cursor:pointer;font-family:Inter,sans-serif">Not '+m.first+'? Tap here</button>';
+    +'<button onclick="sciForgetDevice()" style="margin-top:12px;background:none;border:none;color:var(--mu);font-size:12px;cursor:pointer;font-family:Inter,sans-serif">Not '+esc(m.first)+'? Tap here</button>';
   document.getElementById('sci-body').innerHTML=html;
 }
 
@@ -5790,8 +5613,8 @@ function sciShowCheckin(){
   if(m.secFirst||m.secLast) adults.push({name:((m.secFirst||'')+' '+(m.secLast||'')).trim(),id:'a1'});
   var kids=(m.kids||[]);
 
-  var html='<div style="font-size:18px;font-weight:800;color:var(--bld)">'+m.first+' '+m.last+'</div>'
-    +'<div style="font-size:12px;color:var(--mu);margin-bottom:4px">'+m.type+(m.status==='paid'?' &middot; <span style="color:var(--gr);font-weight:700">Paid</span>':' &middot; <span style="color:var(--am);font-weight:700">'+m.status+'</span>')+'</div>';
+  var html='<div style="font-size:18px;font-weight:800;color:var(--bld)">'+esc(m.first)+' '+esc(m.last)+'</div>'
+    +'<div style="font-size:12px;color:var(--mu);margin-bottom:4px">'+esc(m.type)+(m.status==='paid'?' &middot; <span style="color:var(--gr);font-weight:700">Paid</span>':' &middot; <span style="color:var(--am);font-weight:700">'+esc(m.status)+'</span>')+'</div>';
 
   if(checkedToday) html+='<div style="background:var(--grl);border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600;color:var(--gr)">✓ Already checked in today</div>';
 
@@ -5801,13 +5624,13 @@ function sciShowCheckin(){
   adults.forEach(function(a){
     html+='<div class="ci-check-item" id="sci-'+a.id+'" onclick="sciToggle(&quot;sci-&quot;+a.id)">'
       +'<input type="checkbox" id="sci-chk-'+a.id+'" style="width:22px;height:22px;accent-color:var(--or);flex-shrink:0">'
-      +'<label for="sci-chk-'+a.id+'" style="font-size:16px;font-weight:600;cursor:pointer;flex:1">'+a.name+'</label>'
+      +'<label for="sci-chk-'+a.id+'" style="font-size:16px;font-weight:600;cursor:pointer;flex:1">'+esc(a.name)+'</label>'
       +'</div>';
   });
   kids.forEach(function(k,i){
     html+='<div class="ci-check-item" id="sci-k'+i+'" onclick="sciToggle(&quot;sci-k&quot;+i)">'
       +'<input type="checkbox" id="sci-chk-k'+i+'" style="width:22px;height:22px;accent-color:var(--or);flex-shrink:0">'
-      +'<label for="sci-chk-k'+i+'" style="font-size:16px;font-weight:600;cursor:pointer;flex:1">'+k+'</label>'
+      +'<label for="sci-chk-k'+i+'" style="font-size:16px;font-weight:600;cursor:pointer;flex:1">'+esc(k)+'</label>'
       +'</div>';
   });
   html+='</div>';
@@ -5817,7 +5640,7 @@ function sciShowCheckin(){
     html+='<div style="border-top:1px solid var(--sand2);padding-top:12px">'
       +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">'
       +'<div><div style="font-size:13px;font-weight:700;color:var(--bld)">🎟 Guest Passes</div>'
-      +'<div style="font-size:11px;color:var(--mu)">'+rem+' of '+m.guestsTotal+' remaining</div></div>'
+      +'<div style="font-size:11px;color:var(--mu)">'+rem+' of '+esc(m.guestsTotal)+' remaining</div></div>'
       +'<div style="display:flex;align-items:center;gap:12px">'
       +'<button onclick="sciAdjGuests(-1)" style="width:44px;height:44px;border-radius:50%;background:var(--or);border:none;color:#fff;font-size:22px;font-weight:700;cursor:pointer;font-family:Inter,sans-serif">−</button>'
       +'<div style="font-size:22px;font-weight:800;color:var(--bld);min-width:24px;text-align:center" id="sci-guests-count">0</div>'
@@ -5827,7 +5650,7 @@ function sciShowCheckin(){
       +'</div>';
   }
 
-  html+='<button onclick="sciSubmitCheckin(&quot;'+m.id+'&quot;)" style="width:100%;padding:18px;background:var(--or);border:none;color:#fff;border-radius:12px;font-size:18px;font-weight:800;font-family:Inter,sans-serif;cursor:pointer;margin-top:4px">✅ Check In</button>';
+  html+='<button onclick="sciSubmitCheckin('+jsAttr(m.id)+')" style="width:100%;padding:18px;background:var(--or);border:none;color:#fff;border-radius:12px;font-size:18px;font-weight:800;font-family:Inter,sans-serif;cursor:pointer;margin-top:4px">✅ Check In</button>';
 
   document.getElementById('sci-body').innerHTML=html;
   window._sciGuests=0;
