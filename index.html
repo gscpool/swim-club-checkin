@@ -740,6 +740,7 @@ var db=null,fbReady=false;
           if(rec.status==='inactive') rec.status='resigned';
           return rec;
         });
+        backfillPaidRenewalYears();
         setSyncPill('online');
         renderAll();
       },function(e){console.error(e);setSyncPill('offline');});
@@ -765,6 +766,7 @@ var db=null,fbReady=false;
           if(rec.status==='inactive') rec.status='resigned';
           return rec;
         });
+        backfillPaidRenewalYears();
         renderAll();
       },function(e){console.error(e);setSyncPill('offline');});
       _db.collection('visits').orderBy('ts','desc').onSnapshot(function(snap){
@@ -790,6 +792,7 @@ var db=null,fbReady=false;
           if(rec.status==='inactive') rec.status='resigned';
           return rec;
         });
+          backfillPaidRenewalYears();
           renderAll();
         },function(err){console.error(err);setSyncPill('offline');});
         _db2.collection('visits').orderBy('ts','desc').onSnapshot(function(snap){
@@ -814,6 +817,7 @@ function bootLocal(){
     return m;
   });visits=lGet('gsc_visits')||[];
   if(!members.length)seedDemo();
+  backfillPaidRenewalYears();
   updateUIForRole();renderAll();initPin();
 }
 
@@ -851,8 +855,44 @@ function lSet(k,v){localStorage.setItem(k,JSON.stringify(v));}
 function getPin(){return localStorage.getItem(PIN_KEY)||PROTECTED_PIN;}
 function setPin(p){localStorage.setItem(PIN_KEY,p);}
 function saveMember(m){
+  m=stampPaidRenewal(m);
   if(fbReady&&window._saveMemberFB){window._saveMemberFB(m);}
   else{var i=members.findIndex(function(x){return x.id===m.id;});if(i>=0)members[i]=m;else members.push(m);lSet('gsc_members',members);renderAll();}
+}
+// When a member becomes Paid, record the season year the Oct 1 reset checks.
+// Payments on/after Oct 1 count for the following season (late 2026 → 2027).
+function getCurrentRenewalYear(now){
+  now=now||new Date();
+  var year=now.getFullYear();
+  return now>=getRenewalExpiry(year)?year+1:year;
+}
+function stampPaidRenewal(m){
+  if(!m||m.status!=='paid') return m;
+  var prev=members.find(function(x){return x.id===m.id;});
+  if(prev&&prev.status==='paid') return m;
+  return Object.assign({},m,{renewalYear:getCurrentRenewalYear(),paidAt:new Date().toISOString()});
+}
+// One-time repair: Paid members whose renewalYear is missing or behind the
+// current paid season would be flipped to Unpaid by the Oct 1 reset.
+var _backfillingPaidRenewal=false;
+function backfillPaidRenewalYears(){
+  if(_backfillingPaidRenewal||!members.length) return;
+  var year=getCurrentRenewalYear();
+  var stale=members.filter(function(m){
+    return m.status==='paid'&&!(m.renewalYear&&m.renewalYear>=year);
+  });
+  if(!stale.length) return;
+  _backfillingPaidRenewal=true;
+  try{
+    stale.forEach(function(m){
+      var upd=Object.assign({},m,{renewalYear:year});
+      var i=members.findIndex(function(x){return x.id===m.id;});
+      if(i>=0) members[i]=upd;
+      saveMember(upd);
+    });
+  }finally{
+    _backfillingPaidRenewal=false;
+  }
 }
 function delMember(id){
   if(fbReady&&window._delMemberFB){window._delMemberFB(id);}
