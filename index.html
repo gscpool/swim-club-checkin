@@ -349,7 +349,7 @@ body.layout-laptop #dir-filter-btns > div::-webkit-scrollbar-thumb { background:
       <div>
         <div class="topbar-title">Gibsonville Swim Club</div>
         <div class="topbar-date" id="topbar-date"></div>
-        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.7</div>
+        <div style="font-size:9px;color:rgba(255,255,255,.35)">v2.7.8</div>
       </div>
     </div>
     <div class="topbar-right">
@@ -4338,8 +4338,8 @@ document.getElementById('ed-body').innerHTML=
   +'<div class="frow"><div class="fg"><label class="fl">Used</label><input class="fi" id="ef-gused" type="number" min="0" value="'+(m.guestsUsed||0)+'"></div><div class="fg"><label class="fl">Total Allotted</label><input class="fi" id="ef-gtotal" type="number" min="0" value="'+(m.guestsTotal!==undefined?m.guestsTotal:GUEST_PASSES[m.type||'Individual'])+'"></div></div>'
   +'<div class="sec-lbl">Household Roster</div>'
   +'<div class="frow"><div class="fg"><label class="fl">Adults</label><input class="fi" id="ef-adults" type="number" min="1" max="2" value="'+(m.adults!==undefined?m.adults:(defAdults[m.type||'Individual']||1))+'" oninput="adultsChanged()"></div></div>'
-  +'<div id="sec-name-row" style="display:none;flex-direction:column;gap:10px"><div class="sec-lbl" style="font-size:10px;margin-top:2px">Secondary Member</div><div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-sec-first" value="'+(m.secFirst||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-sec-last" value="'+(m.secLast||'')+'" placeholder="Last"></div></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-sec-phone" type="tel" value="'+(m.secPhone||'')+'" placeholder="(336) 555-0000"></div><div class="fg"><label class="fl">Email</label><input class="fi" id="ef-sec-email" type="email" value="'+(m.secEmail||'')+'" placeholder="email@example.com"></div></div>'
-  +'<div class="fg"><label class="fl">Children\'s Names</label><div id="kids-list" style="display:flex;flex-direction:column;gap:6px">'+((m.kids&&m.kids.length?m.kids:['']).map(function(k){return'<div style="display:flex;gap:6px;align-items:center"><input class="fi kid-input" value="'+k+'" placeholder="Child first name" style="flex:1"><button onclick="removeKid(this)" style="background:var(--rel);border:none;color:var(--re);width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';}).join(''))+'</div><button onclick="addKid()" class="btn-s" style="margin-top:4px">&#xFF0B; Add Child</button></div>'
+  +'<div id="sec-name-row" style="display:none;flex-direction:column;gap:10px"><div class="sec-lbl" style="font-size:10px;margin-top:2px">Secondary Member</div><div class="frow"><div class="fg"><label class="fl">First Name</label><input class="fi" id="ef-sec-first" value="'+escAttr(m.secFirst||'')+'" placeholder="First"></div><div class="fg"><label class="fl">Last Name</label><input class="fi" id="ef-sec-last" value="'+escAttr(m.secLast||'')+'" placeholder="Last"></div></div><div class="fg"><label class="fl">Phone</label><input class="fi" id="ef-sec-phone" type="tel" value="'+escAttr(m.secPhone||'')+'" placeholder="(336) 555-0000"></div><div class="fg"><label class="fl">Email</label><input class="fi" id="ef-sec-email" type="email" value="'+escAttr(m.secEmail||'')+'" placeholder="email@example.com"></div></div>'
+  +'<div class="fg"><label class="fl">Children\'s Names</label><div id="kids-list" style="display:flex;flex-direction:column;gap:6px">'+((function(){var names=memberKidNames(m);return names.length?names:[''];})().map(function(k){return'<div style="display:flex;gap:6px;align-items:center"><input class="fi kid-input" value="'+escAttr(k)+'" placeholder="Child first name" style="flex:1"><button onclick="removeKid(this)" style="background:var(--rel);border:none;color:var(--re);width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button></div>';}).join(''))+'</div><button onclick="addKid()" class="btn-s" style="margin-top:4px">&#xFF0B; Add Child</button></div>'
   +'<div class="sec-lbl">Notes</div>'
   +'<div class="fg"><textarea class="fi" id="ef-notes" rows="3" placeholder="Internal notes..." style="resize:vertical">'+(m.notes||'')+'</textarea></div>'
   +'<div class="sec-lbl">Nanny / Authorized Non-Household Member</div>'
@@ -4382,16 +4382,131 @@ function getTypeConfig(key){
 }
 function typeChanged(){var type=document.getElementById('ef-type').value;var defAdults={Individual:1,Couples:2,Family:2,Board:2,Comp:1};if(!editingId){document.getElementById('ef-adults').value=defAdults[type]||1;document.getElementById('ef-gtotal').value=GUEST_PASSES[type];}if(type==='Couples')document.getElementById('ef-adults').value=2;if(type==='Individual')document.getElementById('ef-adults').value=1;updateSecVisibility();}
 function adultsChanged(){var type=document.getElementById('ef-type').value;if(type==='Couples')document.getElementById('ef-adults').value=2;if(type==='Individual')document.getElementById('ef-adults').value=1;updateSecVisibility();}
-function updateSecVisibility(){var type=document.getElementById('ef-type')?document.getElementById('ef-type').value:'';var adults=parseInt(document.getElementById('ef-adults')?document.getElementById('ef-adults').value:1)||1;var show=(type!=='Individual')&&(type==='Couples'||adults>=2);var row=document.getElementById('sec-name-row');if(row)row.style.display=show?'flex':'none';}
+function escAttr(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function memberKidNames(m){
+  if(!m) return [];
+  var kids=m.kids;
+  if(Array.isArray(kids)){
+    return kids.map(function(k){
+      if(k==null) return '';
+      if(typeof k==='string') return k.trim();
+      if(typeof k==='object') return String(k.name||k.first||'').trim();
+      return String(k).trim();
+    }).filter(Boolean);
+  }
+  if(typeof kids==='string'){
+    var s=kids.trim();
+    if(!s||s.toLowerCase()==='nan') return [];
+    return s.split(/[|;,]/).map(function(x){return x.trim();}).filter(Boolean);
+  }
+  return [];
+}
+function storedSecondMember(m){
+  if(!m) return false;
+  return !!(String(m.secFirst||'').trim()||String(m.secLast||'').trim()||String(m.secPhone||'').trim()||String(m.secEmail||'').trim());
+}
+function formHasSecondMember(){
+  var ids=['ef-sec-first','ef-sec-last','ef-sec-phone','ef-sec-email'];
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById(ids[i]);
+    if(el&&el.value.trim()) return true;
+  }
+  return false;
+}
+function updateSecVisibility(){
+  var type=document.getElementById('ef-type')?document.getElementById('ef-type').value:'';
+  var adults=parseInt(document.getElementById('ef-adults')?document.getElementById('ef-adults').value:1)||1;
+  var show=(type!=='Individual')&&(type==='Couples'||adults>=2);
+  var existing=editingId?members.find(function(x){return x.id===editingId;}):null;
+  // Keep stored second-member data visible even when the adult count is 1.
+  if(storedSecondMember(existing)||formHasSecondMember()) show=true;
+  var row=document.getElementById('sec-name-row');
+  if(row) row.style.display=show?'flex':'none';
+}
 function toggleNanny(){var c=document.getElementById('ef-nanny-enabled').checked;document.getElementById('nanny-fields').style.display=c?'flex':'none';}
 function toggleSecondary(){}
 function addKid(){var list=document.getElementById('kids-list');if(!list)return;var row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:center';row.innerHTML='<input class="fi kid-input" placeholder="Child first name" style="flex:1"><button onclick="removeKid(this)" style="background:var(--rel);border:none;color:var(--re);width:32px;height:32px;border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0">&#x2715;</button>';list.appendChild(row);row.querySelector('input').focus();}
 function removeKid(btn){var row=btn.parentElement;row.parentElement.removeChild(row);}
 function closeEdit(){document.getElementById('ed-overlay').classList.remove('open');}
-function commitEdit(){var _existingMember=editingId?members.find(function(x){return x.id===editingId;}):null;var first=document.getElementById('ef-first').value.trim();var last=document.getElementById('ef-last').value.trim();if(!first||!last){showToast('Name required','warn');return;}var type=document.getElementById('ef-type').value;var gtotal=parseInt(document.getElementById('ef-gtotal').value);if(isNaN(gtotal))gtotal=GUEST_PASSES[type];var secRow=document.getElementById('sec-name-row');var secOk=secRow&&secRow.style.display!=='none';var kids=(function(){var inputs=document.querySelectorAll('.kid-input'),arr=[];inputs.forEach(function(i){var v=i.value.trim();if(v)arr.push(v);});return arr;})();var _existingM=editingId?members.find(function(x){return x.id===editingId;}):null;
-  var m={id:editingId||uid(),tasks:(_existingMember&&_existingMember.tasks)||[],activity:(_existingMember&&_existingMember.activity)||[],
-    tasks:(_existingM&&_existingM.tasks)||[],
-    activity:(_existingM&&_existingM.activity)||[],first:first,last:last,type:type,status:document.getElementById('ef-status').value,email:document.getElementById('ef-email').value.trim(),phone:formatPhone(document.getElementById('ef-phone').value),street:document.getElementById('ef-street').value.trim(),city:document.getElementById('ef-city').value.trim(),state:document.getElementById('ef-state').value.trim(),zip:document.getElementById('ef-zip').value.trim(),adults:parseInt(document.getElementById('ef-adults').value)||1,kids:kids,children:kids.length,guestsUsed:parseInt(document.getElementById('ef-gused').value)||0,guestsTotal:gtotal,secFirst:secOk&&document.getElementById('ef-sec-first')?document.getElementById('ef-sec-first').value.trim():'',secLast:secOk&&document.getElementById('ef-sec-last')?document.getElementById('ef-sec-last').value.trim():'',secPhone:secOk&&document.getElementById('ef-sec-phone')?formatPhone(document.getElementById('ef-sec-phone').value):'',secEmail:secOk&&document.getElementById('ef-sec-email')?document.getElementById('ef-sec-email').value.trim():'',notes:document.getElementById('ef-notes').value.trim(),nannyEnabled:document.getElementById('ef-nanny-enabled').checked,nannyName:document.getElementById('ef-nanny-name')?document.getElementById('ef-nanny-name').value.trim():'',nannyPhone:document.getElementById('ef-nanny-phone')?formatPhone(document.getElementById('ef-nanny-phone').value):'',nannyStreet:document.getElementById('ef-nanny-street')?document.getElementById('ef-nanny-street').value.trim():'',nannyCity:document.getElementById('ef-nanny-city')?document.getElementById('ef-nanny-city').value.trim():'',nannyState:document.getElementById('ef-nanny-state')?document.getElementById('ef-nanny-state').value.trim():'',nannyZip:document.getElementById('ef-nanny-zip')?document.getElementById('ef-nanny-zip').value.trim():'',nannyDob:document.getElementById('ef-nanny-dob')?document.getElementById('ef-nanny-dob').value:''};if(_existingMember){m=Object.assign({},_existingMember,m);if(_existingMember.status!=='unpaid'&&m.status==='unpaid')m.unpaidSince=Date.now();}saveMember(m);closeEdit();showToast(m.first+' '+m.last+' '+(editingId?'updated':'added'),'ok');}
+function commitEdit(){
+  var _existingMember=editingId?members.find(function(x){return x.id===editingId;}):null;
+  var first=document.getElementById('ef-first').value.trim();
+  var last=document.getElementById('ef-last').value.trim();
+  if(!first||!last){showToast('Name required','warn');return;}
+  var type=document.getElementById('ef-type').value;
+  var gtotal=parseInt(document.getElementById('ef-gtotal').value);
+  if(isNaN(gtotal)) gtotal=GUEST_PASSES[type];
+  var secRow=document.getElementById('sec-name-row');
+  var secVisible=!!(secRow&&secRow.style.display!=='none');
+  var kids=(function(){var inputs=document.querySelectorAll('.kid-input'),arr=[];inputs.forEach(function(i){var v=i.value.trim();if(v)arr.push(v);});return arr;})();
+  var children=kids.length;
+  // A notes-only save must not wipe a stored children count when no names are on file.
+  if(!kids.length&&_existingMember&&!memberKidNames(_existingMember).length&&(_existingMember.children||0)>0){
+    children=_existingMember.children;
+  }
+  function secondMemberValue(id, existingVal, phone){
+    var el=document.getElementById(id);
+    if(secVisible&&el){
+      var v=el.value.trim();
+      return phone?formatPhone(v):v;
+    }
+    // Hidden fields were not edited. Keep whatever is already stored.
+    if(_existingMember) return existingVal||'';
+    if(el){
+      var nv=el.value.trim();
+      return phone?formatPhone(nv):nv;
+    }
+    return '';
+  }
+  function nannyValue(id, existingVal, phone){
+    var el=document.getElementById(id);
+    if(el){
+      var v=phone?el.value:el.value.trim();
+      return phone?formatPhone(v):v;
+    }
+    return _existingMember?(existingVal||''):'';
+  }
+  var m={
+    id:editingId||uid(),
+    tasks:(_existingMember&&_existingMember.tasks)||[],
+    activity:(_existingMember&&_existingMember.activity)||[],
+    first:first,
+    last:last,
+    type:type,
+    status:document.getElementById('ef-status').value,
+    email:document.getElementById('ef-email').value.trim(),
+    phone:formatPhone(document.getElementById('ef-phone').value),
+    street:document.getElementById('ef-street').value.trim(),
+    city:document.getElementById('ef-city').value.trim(),
+    state:document.getElementById('ef-state').value.trim(),
+    zip:document.getElementById('ef-zip').value.trim(),
+    adults:parseInt(document.getElementById('ef-adults').value)||1,
+    kids:kids,
+    children:children,
+    guestsUsed:parseInt(document.getElementById('ef-gused').value)||0,
+    guestsTotal:gtotal,
+    secFirst:secondMemberValue('ef-sec-first',_existingMember&&_existingMember.secFirst,false),
+    secLast:secondMemberValue('ef-sec-last',_existingMember&&_existingMember.secLast,false),
+    secPhone:secondMemberValue('ef-sec-phone',_existingMember&&_existingMember.secPhone,true),
+    secEmail:secondMemberValue('ef-sec-email',_existingMember&&_existingMember.secEmail,false),
+    notes:document.getElementById('ef-notes').value.trim(),
+    nannyEnabled:document.getElementById('ef-nanny-enabled').checked,
+    nannyName:nannyValue('ef-nanny-name',_existingMember&&_existingMember.nannyName,false),
+    nannyPhone:nannyValue('ef-nanny-phone',_existingMember&&_existingMember.nannyPhone,true),
+    nannyStreet:nannyValue('ef-nanny-street',_existingMember&&_existingMember.nannyStreet,false),
+    nannyCity:nannyValue('ef-nanny-city',_existingMember&&_existingMember.nannyCity,false),
+    nannyState:nannyValue('ef-nanny-state',_existingMember&&_existingMember.nannyState,false),
+    nannyZip:nannyValue('ef-nanny-zip',_existingMember&&_existingMember.nannyZip,false),
+    nannyDob:nannyValue('ef-nanny-dob',_existingMember&&_existingMember.nannyDob,false)
+  };
+  if(_existingMember){
+    m=Object.assign({},_existingMember,m);
+    if(_existingMember.status!=='unpaid'&&m.status==='unpaid') m.unpaidSince=Date.now();
+  }
+  saveMember(m);
+  closeEdit();
+  showToast(m.first+' '+m.last+' '+(editingId?'updated':'added'),'ok');
+}
 function cancelDelete(){var e=document.getElementById('delete-confirm-bar');if(e)e.remove();}
 function confirmDelete(id){
   if(!can('canAddDeleteMembers')){showToast('Permission denied','warn');return;}
